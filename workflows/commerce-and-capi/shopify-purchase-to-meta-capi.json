@@ -1,0 +1,160 @@
+{
+  "name": "Zumpo: Shopify Purchase to Meta & TikTok CAPI",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Send server-side Shopify purchases to Meta & TikTok Conversions API\n\nEliminate browser pixel loss by streaming server-side Shopify Purchase events to Meta CAPI and TikTok Events API via one zumpo conversion request.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and add your **Zumpo API** credential.\n2. Connect your Meta and TikTok Ads CAPI destinations inside your Zumpo profile.\n3. Replace `YOUR_ZUMPO_PROFILE_ID` in **Zumpo Track Purchase Event**.\n4. Point Shopify `orders/paid` webhooks to **Shopify Order Paid Webhook** and test with one order.\n\nInteractive guide: https://zumpo.io/templates/n8n-shopify-purchase-to-meta-capi",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "shopify-paid",
+      "name": "Shopify Order Paid Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "shopify-orders-paid",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "map-capi-keys",
+      "name": "Map CAPI Event Keys",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "capi-evid",
+              "name": "eventId",
+              "type": "string",
+              "value": "={{ 'shopify_order_' + String($json.body?.id || '0') }}"
+            },
+            {
+              "id": "capi-idem",
+              "name": "idempotencyKey",
+              "type": "string",
+              "value": "={{ 'shopify:' + String($json.body?.id || '0') }}"
+            },
+            {
+              "id": "capi-val",
+              "name": "eventValue",
+              "type": "number",
+              "value": "={{ Number($json.body?.total_price || 0) }}"
+            },
+            {
+              "id": "capi-cur",
+              "name": "currency",
+              "type": "string",
+              "value": "={{ String($json.body?.currency || 'USD').toUpperCase() }}"
+            },
+            {
+              "id": "capi-email",
+              "name": "userEmail",
+              "type": "string",
+              "value": "={{ String($json.body?.email || $json.body?.customer?.email || '') }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-capi-event",
+      "name": "Zumpo Track Purchase Event",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        540,
+        60
+      ],
+      "parameters": {
+        "resource": "event",
+        "operation": "send",
+        "profileId": "YOUR_ZUMPO_PROFILE_ID",
+        "eventName": "Purchase",
+        "eventId": "={{ $json.eventId }}",
+        "eventValue": "={{ $json.eventValue }}",
+        "currency": "={{ $json.currency }}",
+        "userEmail": "={{ $json.userEmail }}",
+        "idempotencyKey": "={{ $json.idempotencyKey }}"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Shopify Order Paid Webhook": {
+      "main": [
+        [
+          {
+            "node": "Map CAPI Event Keys",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map CAPI Event Keys": {
+      "main": [
+        [
+          {
+            "node": "Zumpo Track Purchase Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "capi"
+    },
+    {
+      "name": "shopify"
+    },
+    {
+      "name": "meta"
+    },
+    {
+      "name": "tiktok-ads"
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "name": "Zumpo: Stripe Paid Invoices to Meta & Microsoft Ads CAPI",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Forward Stripe paid invoices to Meta and Microsoft Ads Conversions API\n\nAttribute SaaS subscription renewals and B2B invoice payments directly to your ad campaigns by forwarding Stripe paid invoices to Meta, Microsoft Ads, or Campaign Manager 360 through zumpo CAPI.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and add your **Zumpo API** credential.\n2. Connect Meta and Microsoft Ads CAPI destinations under your Zumpo profile.\n3. Point Stripe `invoice.payment_succeeded` webhooks to **Stripe Invoice Paid Webhook**.\n4. Replace `YOUR_ZUMPO_PROFILE_ID` in **Send Subscription Revenue to CAPI** and test with one invoice payload.\n\nInteractive guide: https://zumpo.io/templates/zapier-stripe-invoice-paid-to-capi",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "stripe-invoice-webhook",
+      "name": "Stripe Invoice Paid Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "stripe-invoice-paid",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "convert-stripe-cents",
+      "name": "Convert Cents & Build Dedup Key",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "inv-evid",
+              "name": "eventId",
+              "type": "string",
+              "value": "={{ 'stripe_inv_' + String($json.body?.data?.object?.id || '0') }}"
+            },
+            {
+              "id": "inv-idem",
+              "name": "idempotencyKey",
+              "type": "string",
+              "value": "={{ 'stripe-inv:' + String($json.body?.data?.object?.id || '0') }}"
+            },
+            {
+              "id": "inv-val",
+              "name": "eventValue",
+              "type": "number",
+              "value": "={{ Number($json.body?.data?.object?.amount_paid || 0) / 100 }}"
+            },
+            {
+              "id": "inv-cur",
+              "name": "currency",
+              "type": "string",
+              "value": "={{ String($json.body?.data?.object?.currency || 'usd').toUpperCase() }}"
+            },
+            {
+              "id": "inv-email",
+              "name": "userEmail",
+              "type": "string",
+              "value": "={{ String($json.body?.data?.object?.customer_email || '') }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-stripe-capi",
+      "name": "Send Subscription Revenue to CAPI",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        540,
+        60
+      ],
+      "parameters": {
+        "resource": "event",
+        "operation": "send",
+        "profileId": "YOUR_ZUMPO_PROFILE_ID",
+        "eventName": "Purchase",
+        "eventId": "={{ $json.eventId }}",
+        "eventValue": "={{ $json.eventValue }}",
+        "currency": "={{ $json.currency }}",
+        "userEmail": "={{ $json.userEmail }}",
+        "idempotencyKey": "={{ $json.idempotencyKey }}"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Stripe Invoice Paid Webhook": {
+      "main": [
+        [
+          {
+            "node": "Convert Cents & Build Dedup Key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Cents & Build Dedup Key": {
+      "main": [
+        [
+          {
+            "node": "Send Subscription Revenue to CAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "capi"
+    },
+    {
+      "name": "stripe"
+    },
+    {
+      "name": "microsoft-ads"
+    },
+    {
+      "name": "meta"
+    }
+  ]
+}

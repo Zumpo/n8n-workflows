@@ -1,0 +1,162 @@
+{
+  "name": "Zumpo: Google Drive to Instagram Reels & TikTok",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Auto-publish videos from Google Drive to Instagram Reels & TikTok\n\nWatch a shared Google Drive folder for approved vertical videos, upload media with zumpo presigned URLs, and cross-post to Instagram Reels and TikTok on one schedule.\n\n### Quick Setup\n1. Install the `n8n-nodes-zumpo` community node and add your **Zumpo API** credential.\n2. Connect Google Drive and replace `YOUR_GOOGLE_DRIVE_FOLDER_ID` in **Google Drive Trigger**.\n3. Replace `YOUR_INSTAGRAM_ACCOUNT_ID` and `YOUR_TIKTOK_ACCOUNT_ID` in **Zumpo Create Reels & TikTok Post**.\n4. Drop a sample MP4 into the folder, test one execution, and activate the workflow.\n\nInteractive guide: https://zumpo.io/templates/n8n-google-drive-to-instagram-reels",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "drive-trigger",
+      "name": "Google Drive Trigger",
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "triggerOn": "specificFolder",
+        "folderToWatch": "YOUR_GOOGLE_DRIVE_FOLDER_ID",
+        "event": "fileCreated"
+      }
+    },
+    {
+      "id": "zumpo-media-presign",
+      "name": "Zumpo Media Presign",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "resource": "media",
+        "operation": "presign",
+        "mediaMime": "video/mp4",
+        "mediaSizeBytes": 10485760
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "zumpo-media-complete",
+      "name": "Complete Media Upload",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        520,
+        60
+      ],
+      "parameters": {
+        "resource": "custom",
+        "operation": "request",
+        "customMethod": "POST",
+        "customPath": "={{ '/media/' + ($json.mediaId || $json.id) + '/complete' }}",
+        "customBodyJson": "{}"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "zumpo-post-create",
+      "name": "Zumpo Create Reels & TikTok Post",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        780,
+        60
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "content": "={{ $('Google Drive Trigger').item.json.description || $('Google Drive Trigger').item.json.name || 'New vertical video release' }}",
+        "scheduleMode": "scheduledFor",
+        "scheduledFor": "={{ $now.plus({ hours: 1 }).toISO() }}",
+        "platformsJson": "[{\"platform\":\"instagram\",\"accountId\":\"YOUR_INSTAGRAM_ACCOUNT_ID\",\"options\":{\"contentType\":\"reel\",\"shareToFeed\":true}},{\"platform\":\"tiktok\",\"accountId\":\"YOUR_TIKTOK_ACCOUNT_ID\"}]"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Zumpo Media Presign",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zumpo Media Presign": {
+      "main": [
+        [
+          {
+            "node": "Complete Media Upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Complete Media Upload": {
+      "main": [
+        [
+          {
+            "node": "Zumpo Create Reels & TikTok Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "publishing"
+    },
+    {
+      "name": "instagram"
+    },
+    {
+      "name": "tiktok"
+    }
+  ]
+}

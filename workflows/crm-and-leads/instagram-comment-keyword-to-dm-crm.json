@@ -1,0 +1,183 @@
+{
+  "name": "Zumpo: Instagram Keyword Comment to Private DM & CRM Lead",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Convert Instagram keyword comments into private DMs and CRM leads\n\nA programmatic ManyChat alternative in n8n: catch Instagram keyword comments with Zumpo Trigger, send an instant private DM reply, and create a tagged lead in HubSpot or GoHighLevel.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and select your **Zumpo API** credential on all Zumpo nodes.\n2. Edit the opt-in regex `(demo|playbook|guide)` in **Match Opt-In Keyword**.\n3. Replace `YOUR_CRM_ACCOUNT_ID` in **Sync Lead to HubSpot or GoHighLevel**.\n4. Activate the workflow to auto-subscribe to `comment.received` events.\n\nInteractive guide: https://zumpo.io/templates/instagram-comment-keyword-to-dm-crm",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "zumpo-ig-comment-trigger",
+      "name": "Zumpo Comment Trigger",
+      "type": "n8n-nodes-zumpo.zumpoTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "events": [
+          "comment.received"
+        ],
+        "webhookSecret": ""
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "match-keyword-if",
+      "name": "Match Opt-In Keyword",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "ig-keyword-regex",
+              "leftValue": "={{ $json.data.text || '' }}",
+              "rightValue": "(demo|playbook|guide)",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-ig-private-reply",
+      "name": "Send Private Instagram DM",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        540,
+        20
+      ],
+      "parameters": {
+        "resource": "comment",
+        "operation": "privateReply",
+        "accountId": "={{ $json.data.accountId }}",
+        "postId": "={{ $json.data.postId }}",
+        "commentId": "={{ $json.data.commentId }}",
+        "messageText": "Here is the link you asked for: https://zumpo.io/templates. Reply with your email if you want a walkthrough."
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "zumpo-crm-upsert",
+      "name": "Sync Lead to HubSpot or GoHighLevel",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        820,
+        20
+      ],
+      "parameters": {
+        "resource": "custom",
+        "operation": "request",
+        "customMethod": "POST",
+        "customPath": "/crm/YOUR_CRM_ACCOUNT_ID/contacts",
+        "customBodyJson": "={{ JSON.stringify({ firstName: $('Zumpo Comment Trigger').item.json.data.authorName || $('Zumpo Comment Trigger').item.json.data.username || 'Instagram Lead', notes: 'Triggered Instagram comment-to-DM keyword on post ' + ($('Zumpo Comment Trigger').item.json.data.postId || '') + ': ' + ($('Zumpo Comment Trigger').item.json.data.text || ''), source: 'instagram_comment_dm' }) }}"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Zumpo Comment Trigger": {
+      "main": [
+        [
+          {
+            "node": "Match Opt-In Keyword",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Opt-In Keyword": {
+      "main": [
+        [
+          {
+            "node": "Send Private Instagram DM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Send Private Instagram DM": {
+      "main": [
+        [
+          {
+            "node": "Sync Lead to HubSpot or GoHighLevel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "crm"
+    },
+    {
+      "name": "instagram"
+    },
+    {
+      "name": "hubspot"
+    },
+    {
+      "name": "gohighlevel"
+    }
+  ]
+}

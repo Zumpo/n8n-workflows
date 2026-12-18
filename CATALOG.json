@@ -1,0 +1,900 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/Zumpo/n8n-workflows",
+  "package": "n8n-nodes-zumpo",
+  "totalWorkflows": 30,
+  "categories": [
+    {
+      "slug": "publishing",
+      "name": "Publishing",
+      "description": "Automated multi-platform publishing, media preparation, queue scheduling, and RSS/CMS syndication.",
+      "count": 10
+    },
+    {
+      "slug": "crm-and-leads",
+      "name": "CRM & Leads",
+      "description": "Real-time lead capture from social ads, comments, and forms synced directly into CRMs and WhatsApp.",
+      "count": 5
+    },
+    {
+      "slug": "commerce-and-capi",
+      "name": "Commerce & CAPI",
+      "description": "Server-side Conversions API (CAPI) deduplication and e-commerce order notifications across ad networks.",
+      "count": 5
+    },
+    {
+      "slug": "inbox-and-reviews",
+      "name": "Inbox & Reviews",
+      "description": "Unified social DM, comment-to-DM, and Google Business Profile review routing with optional AI drafts and Slack approval.",
+      "count": 4
+    },
+    {
+      "slug": "ai-agents",
+      "name": "AI Agents",
+      "description": "Autonomous AI watchdogs, fraud monitors, inbox triage agents, and scheduled content planners.",
+      "count": 6
+    }
+  ],
+  "workflows": [
+    {
+      "slug": "google-drive-to-instagram-reels",
+      "guideSlug": "n8n-google-drive-to-instagram-reels",
+      "title": "Auto-publish videos from Google Drive to Instagram Reels & TikTok",
+      "summary": "Watch a shared Google Drive folder for approved vertical videos, upload media with zumpo presigned URLs, and cross-post to Instagram Reels and TikTok on one schedule.",
+      "category": "Publishing",
+      "categorySlug": "publishing",
+      "difficulty": "Beginner",
+      "setupTimeMinutes": 10,
+      "trigger": "Google Drive (File Created)",
+      "platforms": [
+        "instagram",
+        "tiktok"
+      ],
+      "endpoints": [
+        "POST /v1/media/presign",
+        "POST /v1/media/{id}/complete",
+        "POST /v1/posts"
+      ],
+      "zumpoOperations": [
+        "media:presign",
+        "custom:request",
+        "post:create"
+      ],
+      "nodeCount": 4,
+      "path": "workflows/publishing/google-drive-to-instagram-reels.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/publishing/google-drive-to-instagram-reels.json",
+      "guideUrl": "https://zumpo.io/templates/n8n-google-drive-to-instagram-reels"
+    },
+    {
+      "slug": "rss-to-linkedin-and-x",
+      "guideSlug": "n8n-rss-to-linkedin-and-x",
+      "title": "Auto-post RSS feed articles to LinkedIn and X",
+      "summary": "Turn blog, changelog, or podcast RSS entries into tailored LinkedIn posts and concise X updates with idempotent keys so duplicate entries never double-post.",
+      "category": "Publishing",
+      "categorySlug": "publishing",
+      "difficulty": "Beginner",
+      "setupTimeMinutes": 8,
+      "trigger": "RSS Feed (Hourly Poll)",
+      "platforms": [
+        "linkedin",
+        "twitter"
+      ],
+      "endpoints": [
+        "POST /v1/rss-feeds",
+        "GET /v1/rss-feeds/{feedId}/items",
+        "POST /v1/posts"
+      ],
+      "zumpoOperations": [
+        "tool:validatePostLength",
+        "post:create"
+      ],
+      "nodeCount": 4,
+      "path": "workflows/publishing/rss-to-linkedin-and-x.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/publishing/rss-to-linkedin-and-x.json",
+      "guideUrl": "https://zumpo.io/templates/n8n-rss-to-linkedin-and-x"
+    },
+    {
+      "slug": "meta-lead-ads-to-hubspot-crm",
+      "guideSlug": "n8n-meta-lead-ads-to-hubspot-crm",
+      "title": "Sync Meta Lead Ads directly to HubSpot CRM contacts",
+      "summary": "Receive real-time Meta Instant Form leads from Facebook and Instagram via zumpo webhooks and write normalized contacts directly to your connected HubSpot CRM account.",
+      "category": "CRM & Leads",
+      "categorySlug": "crm-and-leads",
+      "difficulty": "Intermediate",
+      "setupTimeMinutes": 12,
+      "trigger": "Zumpo Trigger (lead.received)",
+      "platforms": [
+        "facebook",
+        "instagram",
+        "hubspot"
+      ],
+      "endpoints": [
+        "POST /v1/webhooks",
+        "GET /v1/ads/leads",
+        "POST /v1/crm/{accountId}/contacts"
+      ],
+      "zumpoOperations": [
+        "zumpoTrigger:lead.received",
+        "custom:request"
+      ],
+      "nodeCount": 3,
+      "path": "workflows/crm-and-leads/meta-lead-ads-to-hubspot-crm.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/crm-and-leads/meta-lead-ads-to-hubspot-crm.json",
+      "guideUrl": "https://zumpo.io/templates/n8n-meta-lead-ads-to-hubspot-crm"
+    },
+    {
+      "slug": "shopify-order-to-whatsapp-notification",
+      "guideSlug": "n8n-shopify-order-to-whatsapp-notification",
+      "title": "Send WhatsApp order confirmations from Shopify webhooks",
+      "summary": "Listen for new Shopify order events, validate order details via zumpo commerce endpoints, and dispatch an approved WhatsApp Cloud confirmation message.",
+      "category": "Commerce & CAPI",
+      "categorySlug": "commerce-and-capi",
+      "difficulty": "Intermediate",
+      "setupTimeMinutes": 12,
+      "trigger": "Webhook (Shopify orders/create)",
+      "platforms": [
+        "shopify",
+        "whatsapp"
+      ],
+      "endpoints": [
+        "GET /v1/commerce/orders",
+        "POST /v1/whatsapp/templates",
+        "POST /v1/inbox/conversations/{conversationId}/messages"
+      ],
+      "zumpoOperations": [
+        "inbox:sendMessage"
+      ],
+      "nodeCount": 3,
+      "path": "workflows/commerce-and-capi/shopify-order-to-whatsapp-notification.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/commerce-and-capi/shopify-order-to-whatsapp-notification.json",
+      "guideUrl": "https://zumpo.io/templates/n8n-shopify-order-to-whatsapp-notification"
+    },
+    {
+      "slug": "youtube-upload-to-social-crosspost",
+      "guideSlug": "n8n-youtube-upload-to-social-crosspost",
+      "title": "Cross-post new YouTube videos to X, LinkedIn, Bluesky, and Threads",
+      "summary": "Promote every newly published YouTube video across four social networks in one API call, respecting each network character cap and link preview formatting.",
+      "category": "Publishing",
+      "categorySlug": "publishing",
+      "difficulty": "Beginner",
+      "setupTimeMinutes": 8,
+      "trigger": "RSS Feed (YouTube Channel)",
+      "platforms": [
+        "youtube",
+        "twitter",
+        "linkedin",
+        "bluesky",
+        "threads"
+      ],
+      "endpoints": [
+        "GET /v1/accounts/{accountId}/posts",
+        "POST /v1/posts"
+      ],
+      "zumpoOperations": [
+        "post:create"
+      ],
+      "nodeCount": 3,
+      "path": "workflows/publishing/youtube-upload-to-social-crosspost.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/publishing/youtube-upload-to-social-crosspost.json",
+      "guideUrl": "https://zumpo.io/templates/n8n-youtube-upload-to-social-crosspost"
+    },
+    {
+      "slug": "instagram-comment-to-dm-automation",
+      "guideSlug": "n8n-instagram-comment-to-dm-automation",
+      "title": "Trigger private Instagram DM replies from keyword comments",
+      "summary": "Turn high-intent Instagram post comments containing a trigger keyword into instant private DM replies with a resource link and optional public acknowledgment.",
+      "category": "Inbox & Reviews",
+      "categorySlug": "inbox-and-reviews",
+      "difficulty": "Intermediate",
+      "setupTimeMinutes": 10,
+      "trigger": "Zumpo Trigger (comment.received)",
+      "platforms": [
+        "instagram"
+      ],
+      "endpoints": [
+        "POST /v1/webhooks",
+        "GET /v1/inbox/comments",
+        "POST /v1/inbox/comments/{postId}/{commentId}/private-reply"
+      ],
+      "zumpoOperations": [
+        "zumpoTrigger:comment.received",
+        "comment:privateReply"
+      ],
+      "nodeCount": 3,
+      "path": "workflows/inbox-and-reviews/instagram-comment-to-dm-automation.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/inbox-and-reviews/instagram-comment-to-dm-automation.json",
+      "guideUrl": "https://zumpo.io/templates/n8n-instagram-comment-to-dm-automation"
+    },
+    {
+      "slug": "google-sheets-bulk-social-scheduler",
+      "guideSlug": "n8n-google-sheets-bulk-social-scheduler",
+      "title": "Schedule a month of multi-platform posts from Google Sheets",
+      "summary": "Batch-read approved content calendar rows from Google Sheets, validate scheduled timestamps, and submit them in bulk to zumpo queues or exact publish slots.",
+      "category": "Publishing",
+      "categorySlug": "publishing",
+      "difficulty": "Beginner",
+      "setupTimeMinutes": 10,
+      "trigger": "Schedule (Weekly)",
+      "platforms": [
+        "instagram",
+        "linkedin",
+        "twitter",
+        "facebook"
+      ],
+      "endpoints": [
+        "POST /v1/posts/bulk",
+        "GET /v1/queues"
+      ],
+      "zumpoOperations": [
+        "custom:request"
+      ],
+      "nodeCount": 3,
+      "path": "workflows/publishing/google-sheets-bulk-social-scheduler.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/publishing/google-sheets-bulk-social-scheduler.json",
+      "guideUrl": "https://zumpo.io/templates/n8n-google-sheets-bulk-social-scheduler"
+    },
+    {
+      "slug": "shopify-purchase-to-meta-capi",
+      "guideSlug": "n8n-shopify-purchase-to-meta-capi",
+      "title": "Send server-side Shopify purchases to Meta & TikTok Conversions API",
+      "summary": "Eliminate browser pixel loss by streaming server-side Shopify Purchase events to Meta CAPI and TikTok Events API via one zumpo conversion request.",
+      "category": "Commerce & CAPI",
+      "categorySlug": "commerce-and-capi",
+      "difficulty": "Intermediate",
+      "setupTimeMinutes": 15,
+      "trigger": "Webhook (Shopify orders/paid)",
+      "platforms": [
+        "shopify",
+        "facebook",
+        "tiktok_ads"
+      ],
+      "endpoints": [
+        "GET /v1/commerce/orders",
+        "POST /v1/events",
+        "GET /v1/events/accuracy"
+      ],
+      "zumpoOperations": [
+        "event:send"
+      ],
+      "nodeCount": 3,
+      "path": "workflows/commerce-and-capi/shopify-purchase-to-meta-capi.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/commerce-and-capi/shopify-purchase-to-meta-capi.json",
+      "guideUrl": "https://zumpo.io/templates/n8n-shopify-purchase-to-meta-capi"
+    },
+    {
+      "slug": "inbox-reviews-to-slack-alert",
+      "guideSlug": "n8n-inbox-reviews-to-slack-alert",
+      "title": "Route new Google Business reviews and social DMs to Slack",
+      "summary": "Give support and community managers instant Slack alerts whenever a low-star Google review or urgent Instagram DM arrives in the zumpo unified inbox.",
+      "category": "Inbox & Reviews",
+      "categorySlug": "inbox-and-reviews",
+      "difficulty": "Beginner",
+      "setupTimeMinutes": 8,
+      "trigger": "Zumpo Trigger (review.new, message.received)",
+      "platforms": [
+        "google_business",
+        "instagram",
+        "slack"
+      ],
+      "endpoints": [
+        "POST /v1/webhooks",
+        "GET /v1/inbox/reviews",
+        "GET /v1/inbox/conversations"
+      ],
+      "zumpoOperations": [
+        "zumpoTrigger:review.new,message.received",
+        "post:create"
+      ],
+      "nodeCount": 3,
+      "path": "workflows/inbox-and-reviews/inbox-reviews-to-slack-alert.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/inbox-and-reviews/inbox-reviews-to-slack-alert.json",
+      "guideUrl": "https://zumpo.io/templates/n8n-inbox-reviews-to-slack-alert"
+    },
+    {
+      "slug": "faceless-ai-video-tiktok-reels-shorts",
+      "guideSlug": "faceless-ai-video-tiktok-reels-shorts",
+      "title": "Publish faceless AI videos to TikTok, Reels, and YouTube Shorts",
+      "summary": "Receive finished vertical MP4 renders from your AI video pipeline, prepare platform-safe assets with zumpo media prepare, and publish across TikTok, Instagram Reels, and YouTube Shorts asynchronously.",
+      "category": "Publishing",
+      "categorySlug": "publishing",
+      "difficulty": "Intermediate",
+      "setupTimeMinutes": 12,
+      "trigger": "Webhook (Video Render Complete)",
+      "platforms": [
+        "tiktok",
+        "instagram",
+        "youtube"
+      ],
+      "endpoints": [
+        "POST /v1/media/prepare",
+        "POST /v1/posts",
+        "POST /v1/webhooks"
+      ],
+      "zumpoOperations": [
+        "media:prepare",
+        "media:prepare",
+        "post:create"
+      ],
+      "nodeCount": 4,
+      "path": "workflows/publishing/faceless-ai-video-tiktok-reels-shorts.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/publishing/faceless-ai-video-tiktok-reels-shorts.json",
+      "guideUrl": "https://zumpo.io/templates/faceless-ai-video-tiktok-reels-shorts"
+    },
+    {
+      "slug": "instagram-comment-keyword-to-dm-crm",
+      "guideSlug": "instagram-comment-keyword-to-dm-crm",
+      "title": "Convert Instagram keyword comments into private DMs and CRM leads",
+      "summary": "A programmatic ManyChat alternative in n8n: catch Instagram keyword comments with Zumpo Trigger, send an instant private DM reply, and create a tagged lead in HubSpot or GoHighLevel.",
+      "category": "CRM & Leads",
+      "categorySlug": "crm-and-leads",
+      "difficulty": "Intermediate",
+      "setupTimeMinutes": 12,
+      "trigger": "Zumpo Trigger (comment.received)",
+      "platforms": [
+        "instagram",
+        "hubspot",
+        "gohighlevel"
+      ],
+      "endpoints": [
+        "POST /v1/webhooks",
+        "POST /v1/inbox/comments/{postId}/{commentId}/private-reply",
+        "POST /v1/crm/{accountId}/contacts"
+      ],
+      "zumpoOperations": [
+        "zumpoTrigger:comment.received",
+        "comment:privateReply",
+        "custom:request"
+      ],
+      "nodeCount": 4,
+      "path": "workflows/crm-and-leads/instagram-comment-keyword-to-dm-crm.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/crm-and-leads/instagram-comment-keyword-to-dm-crm.json",
+      "guideUrl": "https://zumpo.io/templates/instagram-comment-keyword-to-dm-crm"
+    },
+    {
+      "slug": "shopify-order-4x-capi-deduplication",
+      "guideSlug": "shopify-order-4x-capi-deduplication",
+      "title": "Forward Shopify orders to Meta, Google, TikTok & Snap CAPI",
+      "summary": "Eliminate browser pixel drop-off across four ad networks at once: capture Shopify orders/paid webhooks and fan out one deduplicated server-side Purchase event to Meta, Google Ads, TikTok, and Snapchat.",
+      "category": "Commerce & CAPI",
+      "categorySlug": "commerce-and-capi",
+      "difficulty": "Intermediate",
+      "setupTimeMinutes": 15,
+      "trigger": "Webhook (Shopify orders/paid)",
+      "platforms": [
+        "shopify",
+        "facebook",
+        "google_ads",
+        "tiktok_ads",
+        "snapchat_ads"
+      ],
+      "endpoints": [
+        "POST /v1/events",
+        "GET /v1/events/destinations",
+        "GET /v1/events/accuracy"
+      ],
+      "zumpoOperations": [
+        "event:send",
+        "custom:request"
+      ],
+      "nodeCount": 4,
+      "path": "workflows/commerce-and-capi/shopify-order-4x-capi-deduplication.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/commerce-and-capi/shopify-order-4x-capi-deduplication.json",
+      "guideUrl": "https://zumpo.io/templates/shopify-order-4x-capi-deduplication"
+    },
+    {
+      "slug": "claude-daily-meta-google-ads-roas-watchdog",
+      "guideSlug": "claude-daily-meta-google-ads-roas-watchdog",
+      "title": "Run a daily Claude ROAS watchdog across Meta, Google & TikTok Ads",
+      "summary": "Pull normalized spend, CPA, and ROAS across Meta Ads, Google Ads, and TikTok Ads every morning, summarize pacing anomalies with Claude, and deliver an executive Slack alert.",
+      "category": "AI Agents",
+      "categorySlug": "ai-agents",
+      "difficulty": "Advanced",
+      "setupTimeMinutes": 15,
+      "trigger": "Schedule (Daily 08:00)",
+      "platforms": [
+        "facebook",
+        "google_ads",
+        "tiktok_ads",
+        "slack"
+      ],
+      "endpoints": [
+        "GET /v1/metrics/campaigns",
+        "POST /v1/metrics/platform-queries/meta-ads",
+        "POST /v1/metrics/platform-queries/google-ads",
+        "POST /v1/metrics/platform-queries/tiktok-ads"
+      ],
+      "zumpoOperations": [
+        "custom:request",
+        "post:create"
+      ],
+      "nodeCount": 4,
+      "path": "workflows/ai-agents/claude-daily-meta-google-ads-roas-watchdog.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/ai-agents/claude-daily-meta-google-ads-roas-watchdog.json",
+      "guideUrl": "https://zumpo.io/templates/claude-daily-meta-google-ads-roas-watchdog"
+    },
+    {
+      "slug": "google-business-negative-review-slack-ai-reply",
+      "guideSlug": "google-business-negative-review-slack-ai-reply",
+      "title": "Draft Claude replies for low-star Google reviews with Slack approval",
+      "summary": "Protect local reputation without unsupervised auto-replies: trigger on 1-3 star Google Business Profile reviews, draft a policy-safe reply with Claude, wait for Slack approval, and publish.",
+      "category": "Inbox & Reviews",
+      "categorySlug": "inbox-and-reviews",
+      "difficulty": "Intermediate",
+      "setupTimeMinutes": 15,
+      "trigger": "Zumpo Trigger (review.new)",
+      "platforms": [
+        "google_business",
+        "slack"
+      ],
+      "endpoints": [
+        "POST /v1/webhooks",
+        "GET /v1/inbox/reviews",
+        "POST /v1/inbox/reviews/{reviewId}/reply"
+      ],
+      "zumpoOperations": [
+        "zumpoTrigger:review.new",
+        "review:reply"
+      ],
+      "nodeCount": 5,
+      "path": "workflows/inbox-and-reviews/google-business-negative-review-slack-ai-reply.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/inbox-and-reviews/google-business-negative-review-slack-ai-reply.json",
+      "guideUrl": "https://zumpo.io/templates/google-business-negative-review-slack-ai-reply"
+    },
+    {
+      "slug": "creator-campaign-view-bot-fraud-alert",
+      "guideSlug": "creator-campaign-view-bot-fraud-alert",
+      "title": "Alert Slack on creator view-bot bursts and cap-seeking fraud",
+      "summary": "Automatically audit creator campaign posts against zumpo deterministic authenticity scoring to flag cap_seeking payout ceilings, late view bursts, and view-bot anomalies in Slack.",
+      "category": "AI Agents",
+      "categorySlug": "ai-agents",
+      "difficulty": "Intermediate",
+      "setupTimeMinutes": 12,
+      "trigger": "Schedule (Hourly)",
+      "platforms": [
+        "tiktok",
+        "instagram",
+        "youtube",
+        "slack"
+      ],
+      "endpoints": [
+        "GET /v1/analytics/authenticity",
+        "GET /v1/posts/{postId}/authenticity",
+        "GET /v1/creator-campaigns/{campaignId}/submissions"
+      ],
+      "zumpoOperations": [
+        "custom:request",
+        "post:create"
+      ],
+      "nodeCount": 4,
+      "path": "workflows/ai-agents/creator-campaign-view-bot-fraud-alert.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/ai-agents/creator-campaign-view-bot-fraud-alert.json",
+      "guideUrl": "https://zumpo.io/templates/creator-campaign-view-bot-fraud-alert"
+    },
+    {
+      "slug": "airtable-to-multi-platform-queue",
+      "guideSlug": "make-airtable-to-multi-platform-queue",
+      "title": "Publish approved Airtable rows into Zumpo queues",
+      "summary": "Turn an Airtable editorial calendar into an automated multi-platform queue: moving a record to Approved assigns the next zumpo queue slot and writes back the post ID.",
+      "category": "Publishing",
+      "categorySlug": "publishing",
+      "difficulty": "Beginner",
+      "setupTimeMinutes": 10,
+      "trigger": "Airtable Trigger (Updated Record)",
+      "platforms": [
+        "linkedin",
+        "twitter",
+        "instagram",
+        "facebook"
+      ],
+      "endpoints": [
+        "GET /v1/queues",
+        "POST /v1/posts"
+      ],
+      "zumpoOperations": [
+        "post:create"
+      ],
+      "nodeCount": 3,
+      "path": "workflows/publishing/airtable-to-multi-platform-queue.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/publishing/airtable-to-multi-platform-queue.json",
+      "guideUrl": "https://zumpo.io/templates/make-airtable-to-multi-platform-queue"
+    },
+    {
+      "slug": "wordpress-blog-to-social-threads",
+      "guideSlug": "make-wordpress-blog-to-social-threads",
+      "title": "Share new WordPress posts across LinkedIn, Facebook, and X",
+      "summary": "Automatically promote every published WordPress article with its featured image and tailored excerpt copy across LinkedIn, Facebook, and X in one n8n workflow run.",
+      "category": "Publishing",
+      "categorySlug": "publishing",
+      "difficulty": "Beginner",
+      "setupTimeMinutes": 10,
+      "trigger": "Webhook (WordPress Post Published)",
+      "platforms": [
+        "wordpress",
+        "linkedin",
+        "facebook",
+        "twitter"
+      ],
+      "endpoints": [
+        "POST /v1/media/prepare",
+        "POST /v1/posts"
+      ],
+      "zumpoOperations": [
+        "media:prepare",
+        "post:create"
+      ],
+      "nodeCount": 4,
+      "path": "workflows/publishing/wordpress-blog-to-social-threads.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/publishing/wordpress-blog-to-social-threads.json",
+      "guideUrl": "https://zumpo.io/templates/make-wordpress-blog-to-social-threads"
+    },
+    {
+      "slug": "crm-deal-won-to-conversions-api",
+      "guideSlug": "make-crm-deal-won-to-conversions-api",
+      "title": "Push Salesforce or Pipedrive closed-won deals to Meta & CM360 CAPI",
+      "summary": "Train ad bidding algorithms on real revenue instead of form fills by streaming closed-won CRM deal values directly to Meta CAPI and Campaign Manager 360 Floodlight. For Google Ads, use conversion actions and uploadConversionAdjustments.",
+      "category": "Commerce & CAPI",
+      "categorySlug": "commerce-and-capi",
+      "difficulty": "Advanced",
+      "setupTimeMinutes": 15,
+      "trigger": "Webhook (CRM Deal Closed-Won)",
+      "platforms": [
+        "salesforce",
+        "pipedrive",
+        "facebook",
+        "campaignmanager360"
+      ],
+      "endpoints": [
+        "GET /v1/crm/{accountId}/deals",
+        "POST /v1/events",
+        "GET /v1/accounts/{accountId}/conversion-destinations"
+      ],
+      "zumpoOperations": [
+        "event:send"
+      ],
+      "nodeCount": 3,
+      "path": "workflows/commerce-and-capi/crm-deal-won-to-conversions-api.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/commerce-and-capi/crm-deal-won-to-conversions-api.json",
+      "guideUrl": "https://zumpo.io/templates/make-crm-deal-won-to-conversions-api"
+    },
+    {
+      "slug": "whatsapp-inbound-to-zoho-crm",
+      "guideSlug": "make-whatsapp-inbound-to-zoho-crm",
+      "title": "Log inbound WhatsApp Cloud messages as Zoho CRM activities",
+      "summary": "Keep account executives in sync by automatically logging every inbound WhatsApp customer message onto the matching Zoho CRM contact timeline.",
+      "category": "CRM & Leads",
+      "categorySlug": "crm-and-leads",
+      "difficulty": "Intermediate",
+      "setupTimeMinutes": 12,
+      "trigger": "Zumpo Trigger (message.received)",
+      "platforms": [
+        "whatsapp",
+        "zohocrm"
+      ],
+      "endpoints": [
+        "POST /v1/webhooks",
+        "GET /v1/inbox/conversations",
+        "POST /v1/crm/{accountId}/contacts/{contactId}/activities"
+      ],
+      "zumpoOperations": [
+        "zumpoTrigger:message.received",
+        "custom:request",
+        "custom:request"
+      ],
+      "nodeCount": 3,
+      "path": "workflows/crm-and-leads/whatsapp-inbound-to-zoho-crm.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/crm-and-leads/whatsapp-inbound-to-zoho-crm.json",
+      "guideUrl": "https://zumpo.io/templates/make-whatsapp-inbound-to-zoho-crm"
+    },
+    {
+      "slug": "woocommerce-product-to-pinterest-pins",
+      "guideSlug": "make-woocommerce-product-to-pinterest-pins",
+      "title": "Publish new WooCommerce products as Pinterest pins",
+      "summary": "Turn every new WooCommerce store launch into an evergreen Pinterest pin with product title, price copy, hero photo, and direct checkout URL.",
+      "category": "Publishing",
+      "categorySlug": "publishing",
+      "difficulty": "Beginner",
+      "setupTimeMinutes": 10,
+      "trigger": "Webhook (WooCommerce Product Created)",
+      "platforms": [
+        "woocommerce",
+        "pinterest"
+      ],
+      "endpoints": [
+        "GET /v1/commerce/products",
+        "POST /v1/media/prepare",
+        "POST /v1/posts"
+      ],
+      "zumpoOperations": [
+        "media:prepare",
+        "post:create"
+      ],
+      "nodeCount": 4,
+      "path": "workflows/publishing/woocommerce-product-to-pinterest-pins.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/publishing/woocommerce-product-to-pinterest-pins.json",
+      "guideUrl": "https://zumpo.io/templates/make-woocommerce-product-to-pinterest-pins"
+    },
+    {
+      "slug": "tiktok-lead-to-pipedrive-deal",
+      "guideSlug": "make-tiktok-lead-to-pipedrive-deal",
+      "title": "Route TikTok ad leads into Pipedrive CRM pipelines",
+      "summary": "Eliminate CSV exports from TikTok Ads Manager by routing every instant form lead directly into your Pipedrive CRM pipeline with ad campaign attribution.",
+      "category": "CRM & Leads",
+      "categorySlug": "crm-and-leads",
+      "difficulty": "Intermediate",
+      "setupTimeMinutes": 10,
+      "trigger": "Zumpo Trigger (lead.received)",
+      "platforms": [
+        "tiktok_ads",
+        "pipedrive"
+      ],
+      "endpoints": [
+        "POST /v1/webhooks",
+        "GET /v1/ads/leads",
+        "POST /v1/crm/{accountId}/contacts"
+      ],
+      "zumpoOperations": [
+        "zumpoTrigger:lead.received",
+        "custom:request"
+      ],
+      "nodeCount": 3,
+      "path": "workflows/crm-and-leads/tiktok-lead-to-pipedrive-deal.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/crm-and-leads/tiktok-lead-to-pipedrive-deal.json",
+      "guideUrl": "https://zumpo.io/templates/make-tiktok-lead-to-pipedrive-deal"
+    },
+    {
+      "slug": "typeform-lead-to-crm-and-whatsapp",
+      "guideSlug": "zapier-typeform-lead-to-crm-and-whatsapp",
+      "title": "Capture Typeform leads into GoHighLevel and trigger WhatsApp follow-up",
+      "summary": "Respond to inbound Typeform inquiries in seconds by logging the lead in GoHighLevel and firing an automated WhatsApp greeting via zumpo.",
+      "category": "CRM & Leads",
+      "categorySlug": "crm-and-leads",
+      "difficulty": "Beginner",
+      "setupTimeMinutes": 10,
+      "trigger": "Webhook (Typeform Entry)",
+      "platforms": [
+        "gohighlevel",
+        "whatsapp"
+      ],
+      "endpoints": [
+        "POST /v1/leads",
+        "POST /v1/crm/{accountId}/contacts",
+        "POST /v1/inbox/conversations/{conversationId}/messages"
+      ],
+      "zumpoOperations": [
+        "custom:request",
+        "inbox:sendMessage"
+      ],
+      "nodeCount": 4,
+      "path": "workflows/crm-and-leads/typeform-lead-to-crm-and-whatsapp.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/crm-and-leads/typeform-lead-to-crm-and-whatsapp.json",
+      "guideUrl": "https://zumpo.io/templates/zapier-typeform-lead-to-crm-and-whatsapp"
+    },
+    {
+      "slug": "notion-content-calendar-to-social",
+      "guideSlug": "zapier-notion-content-calendar-to-social",
+      "title": "Publish ready Notion calendar items to Instagram, LinkedIn, and Threads",
+      "summary": "Let writers draft in Notion and flip Status to Ready to Schedule so n8n queues every post across Instagram, LinkedIn, and Threads with zero dashboard switching.",
+      "category": "Publishing",
+      "categorySlug": "publishing",
+      "difficulty": "Beginner",
+      "setupTimeMinutes": 8,
+      "trigger": "Notion Trigger (Page Updated)",
+      "platforms": [
+        "instagram",
+        "linkedin",
+        "threads"
+      ],
+      "endpoints": [
+        "POST /v1/posts",
+        "GET /v1/queues"
+      ],
+      "zumpoOperations": [
+        "post:create"
+      ],
+      "nodeCount": 3,
+      "path": "workflows/publishing/notion-content-calendar-to-social.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/publishing/notion-content-calendar-to-social.json",
+      "guideUrl": "https://zumpo.io/templates/zapier-notion-content-calendar-to-social"
+    },
+    {
+      "slug": "stripe-invoice-paid-to-capi",
+      "guideSlug": "zapier-stripe-invoice-paid-to-capi",
+      "title": "Forward Stripe paid invoices to Meta and Microsoft Ads Conversions API",
+      "summary": "Attribute SaaS subscription renewals and B2B invoice payments directly to your ad campaigns by forwarding Stripe paid invoices to Meta, Microsoft Ads, or Campaign Manager 360 through zumpo CAPI.",
+      "category": "Commerce & CAPI",
+      "categorySlug": "commerce-and-capi",
+      "difficulty": "Intermediate",
+      "setupTimeMinutes": 10,
+      "trigger": "Webhook (Stripe invoice.paid)",
+      "platforms": [
+        "stripe",
+        "facebook",
+        "microsoft_ads"
+      ],
+      "endpoints": [
+        "POST /v1/events",
+        "GET /v1/events/accuracy"
+      ],
+      "zumpoOperations": [
+        "event:send"
+      ],
+      "nodeCount": 3,
+      "path": "workflows/commerce-and-capi/stripe-invoice-paid-to-capi.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/commerce-and-capi/stripe-invoice-paid-to-capi.json",
+      "guideUrl": "https://zumpo.io/templates/zapier-stripe-invoice-paid-to-capi"
+    },
+    {
+      "slug": "new-review-to-ai-reply-draft",
+      "guideSlug": "zapier-new-review-to-ai-reply-draft",
+      "title": "Draft replies to new Google Business reviews on webhook trigger",
+      "summary": "Cut review response times without letting automation post unreviewed text: draft a reply from review.new webhooks and publish only after team approval.",
+      "category": "Inbox & Reviews",
+      "categorySlug": "inbox-and-reviews",
+      "difficulty": "Intermediate",
+      "setupTimeMinutes": 10,
+      "trigger": "Zumpo Trigger (review.new)",
+      "platforms": [
+        "google_business"
+      ],
+      "endpoints": [
+        "POST /v1/webhooks",
+        "GET /v1/inbox/reviews",
+        "POST /v1/inbox/reviews/{reviewId}/reply"
+      ],
+      "zumpoOperations": [
+        "zumpoTrigger:review.new",
+        "review:reply"
+      ],
+      "nodeCount": 3,
+      "path": "workflows/inbox-and-reviews/new-review-to-ai-reply-draft.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/inbox-and-reviews/new-review-to-ai-reply-draft.json",
+      "guideUrl": "https://zumpo.io/templates/zapier-new-review-to-ai-reply-draft"
+    },
+    {
+      "slug": "rss-newsletter-to-bluesky-and-mastodon",
+      "guideSlug": "zapier-rss-newsletter-to-bluesky-and-mastodon",
+      "title": "Syndicate RSS newsletter issues to Bluesky and Mastodon",
+      "summary": "Keep decentralized audiences in sync with your newsletter automatically by syndicating every new RSS issue to Bluesky and Mastodon in one n8n workflow.",
+      "category": "Publishing",
+      "categorySlug": "publishing",
+      "difficulty": "Beginner",
+      "setupTimeMinutes": 5,
+      "trigger": "RSS Feed (Newsletter Poll)",
+      "platforms": [
+        "bluesky",
+        "mastodon"
+      ],
+      "endpoints": [
+        "POST /v1/rss-feeds",
+        "POST /v1/posts"
+      ],
+      "zumpoOperations": [
+        "tool:validatePostLength",
+        "post:create"
+      ],
+      "nodeCount": 4,
+      "path": "workflows/publishing/rss-newsletter-to-bluesky-and-mastodon.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/publishing/rss-newsletter-to-bluesky-and-mastodon.json",
+      "guideUrl": "https://zumpo.io/templates/zapier-rss-newsletter-to-bluesky-and-mastodon"
+    },
+    {
+      "slug": "claude-weekly-content-planner",
+      "guideSlug": "mcp-claude-weekly-content-planner",
+      "title": "Draft and queue a week of cross-platform posts from Claude with human approval",
+      "summary": "Fetch optimal posting windows from Zumpo, draft a weekly cross-platform campaign post with Claude, and stage it in draft mode so nothing goes live without human approval.",
+      "category": "AI Agents",
+      "categorySlug": "ai-agents",
+      "difficulty": "Beginner",
+      "setupTimeMinutes": 5,
+      "trigger": "Schedule (Weekly Monday)",
+      "platforms": [
+        "linkedin",
+        "twitter",
+        "instagram",
+        "bluesky"
+      ],
+      "endpoints": [
+        "POST /mcp",
+        "GET /v1/queues",
+        "POST /v1/posts"
+      ],
+      "zumpoOperations": [
+        "analytics:getBestTime",
+        "post:create"
+      ],
+      "nodeCount": 4,
+      "path": "workflows/ai-agents/claude-weekly-content-planner.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/ai-agents/claude-weekly-content-planner.json",
+      "guideUrl": "https://zumpo.io/templates/mcp-claude-weekly-content-planner"
+    },
+    {
+      "slug": "cursor-release-notes-to-social",
+      "guideSlug": "mcp-cursor-release-notes-to-social",
+      "title": "Turn git release notes into LinkedIn, X, and Discord launch posts",
+      "summary": "Turn GitHub release notes into developer-grade LinkedIn, X, and Discord launch drafts automatically on every release tag.",
+      "category": "AI Agents",
+      "categorySlug": "ai-agents",
+      "difficulty": "Beginner",
+      "setupTimeMinutes": 5,
+      "trigger": "Webhook (GitHub Release Published)",
+      "platforms": [
+        "linkedin",
+        "twitter",
+        "discord"
+      ],
+      "endpoints": [
+        "POST /mcp",
+        "POST /v1/posts"
+      ],
+      "zumpoOperations": [
+        "post:create"
+      ],
+      "nodeCount": 3,
+      "path": "workflows/ai-agents/cursor-release-notes-to-social.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/ai-agents/cursor-release-notes-to-social.json",
+      "guideUrl": "https://zumpo.io/templates/mcp-cursor-release-notes-to-social"
+    },
+    {
+      "slug": "unified-inbox-triage-agent",
+      "guideSlug": "mcp-unified-inbox-triage-agent",
+      "title": "Summarize unread social DMs, comments, and reviews with draft replies",
+      "summary": "Run a daily AI triage sweep across social DMs, post comments, and Google Business reviews that groups urgent threads and prepares brand-safe replies for one-click approval.",
+      "category": "AI Agents",
+      "categorySlug": "ai-agents",
+      "difficulty": "Intermediate",
+      "setupTimeMinutes": 8,
+      "trigger": "Schedule (Daily 09:00)",
+      "platforms": [
+        "instagram",
+        "whatsapp",
+        "google_business",
+        "linkedin"
+      ],
+      "endpoints": [
+        "POST /mcp",
+        "GET /v1/inbox/conversations",
+        "GET /v1/inbox/reviews"
+      ],
+      "zumpoOperations": [
+        "inbox:listConversations",
+        "review:list",
+        "post:create"
+      ],
+      "nodeCount": 5,
+      "path": "workflows/ai-agents/unified-inbox-triage-agent.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/ai-agents/unified-inbox-triage-agent.json",
+      "guideUrl": "https://zumpo.io/templates/mcp-unified-inbox-triage-agent"
+    },
+    {
+      "slug": "ad-spend-and-roas-audit-agent",
+      "guideSlug": "mcp-ad-spend-and-roas-audit-agent",
+      "title": "Audit cross-platform ad performance and CAPI event match quality with Claude",
+      "summary": "Run a weekly read-only n8n audit workflow that cross-references paid spend, ROAS, and CAPI conversion accuracy across every connected ad network and posts a Claude digest to Slack.",
+      "category": "AI Agents",
+      "categorySlug": "ai-agents",
+      "difficulty": "Intermediate",
+      "setupTimeMinutes": 8,
+      "trigger": "Schedule (Weekly Monday)",
+      "platforms": [
+        "google_ads",
+        "tiktok_ads",
+        "facebook",
+        "pinterest_ads"
+      ],
+      "endpoints": [
+        "POST /mcp",
+        "GET /v1/metrics/ads",
+        "GET /v1/conversion-audit/latest"
+      ],
+      "zumpoOperations": [
+        "custom:request",
+        "custom:request",
+        "post:create"
+      ],
+      "nodeCount": 5,
+      "path": "workflows/ai-agents/ad-spend-and-roas-audit-agent.json",
+      "rawUrl": "https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/ai-agents/ad-spend-and-roas-audit-agent.json",
+      "guideUrl": "https://zumpo.io/templates/mcp-ad-spend-and-roas-audit-agent"
+    }
+  ]
+}

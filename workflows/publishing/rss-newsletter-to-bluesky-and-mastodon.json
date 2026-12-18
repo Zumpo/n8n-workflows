@@ -1,0 +1,168 @@
+{
+  "name": "Zumpo: RSS Newsletter to Bluesky & Mastodon",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Syndicate RSS newsletter issues to Bluesky and Mastodon\n\nKeep decentralized audiences in sync with your newsletter automatically by syndicating every new RSS issue to Bluesky and Mastodon in one n8n workflow.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and add your **Zumpo API** credential.\n2. Replace `https://newsletter.example.com/feed` in **Newsletter RSS Trigger** with your Substack, Ghost, or Beehiiv feed URL.\n3. Replace `YOUR_BLUESKY_ACCOUNT_ID` and `YOUR_MASTODON_ACCOUNT_ID` in **Publish to Bluesky & Mastodon**.\n4. Test once to confirm copy stays within Bluesky 300-character limits, then activate.\n\nInteractive guide: https://zumpo.io/templates/zapier-rss-newsletter-to-bluesky-and-mastodon",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "newsletter-rss-trigger",
+      "name": "Newsletter RSS Trigger",
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "feedUrl": "https://newsletter.example.com/feed",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "trim-decentralized-copy",
+      "name": "Trim Copy for Bluesky & Mastodon",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "nl-copy",
+              "name": "socialCopy",
+              "type": "string",
+              "value": "={{ String($json.title || 'New issue').slice(0, 120) + '\\n\\n' + String($json.contentSnippet || '').slice(0, 100).trim() + '\\n\\n' + ($json.link || '') }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-validate-bsky-length",
+      "name": "Validate Post Length",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        520,
+        60
+      ],
+      "parameters": {
+        "resource": "tool",
+        "operation": "validatePostLength",
+        "text": "={{ $json.socialCopy }}"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "zumpo-publish-bsky-masto",
+      "name": "Publish to Bluesky & Mastodon",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        780,
+        60
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "content": "={{ $('Trim Copy for Bluesky & Mastodon').item.json.socialCopy }}",
+        "scheduleMode": "publishNow",
+        "platformsJson": "[{\"platform\":\"bluesky\",\"accountId\":\"YOUR_BLUESKY_ACCOUNT_ID\"},{\"platform\":\"mastodon\",\"accountId\":\"YOUR_MASTODON_ACCOUNT_ID\"}]"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Newsletter RSS Trigger": {
+      "main": [
+        [
+          {
+            "node": "Trim Copy for Bluesky & Mastodon",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trim Copy for Bluesky & Mastodon": {
+      "main": [
+        [
+          {
+            "node": "Validate Post Length",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Post Length": {
+      "main": [
+        [
+          {
+            "node": "Publish to Bluesky & Mastodon",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "publishing"
+    },
+    {
+      "name": "rss"
+    },
+    {
+      "name": "bluesky"
+    },
+    {
+      "name": "mastodon"
+    }
+  ]
+}

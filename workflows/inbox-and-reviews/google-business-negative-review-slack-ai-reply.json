@@ -1,0 +1,232 @@
+{
+  "name": "Zumpo: Google Business Negative Review -> Claude Draft -> Slack Approval -> Reply",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Draft Claude replies for low-star Google reviews with Slack approval\n\nProtect local reputation without unsupervised auto-replies: trigger on 1-3 star Google Business Profile reviews, draft a policy-safe reply with Claude, wait for Slack approval, and publish.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and attach your **Zumpo API** credential plus your **Slack** bot credential.\n2. Set `ANTHROPIC_API_KEY` in n8n environment variables for **Draft Reply with Claude**.\n3. Update the `#reputation-ops` Slack channel in **Slack Human Approval Gate**.\n4. Activate the workflow so 1-3 star reviews pause for human approval before posting live.\n\nInteractive guide: https://zumpo.io/templates/google-business-negative-review-slack-ai-reply",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "zumpo-review-trigger",
+      "name": "Zumpo New Review Trigger",
+      "type": "n8n-nodes-zumpo.zumpoTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "events": [
+          "review.new"
+        ],
+        "webhookSecret": ""
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "filter-low-star",
+      "name": "Is Low-Star Review (<= 3)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "rating-lte-3",
+              "leftValue": "={{ Number($json.data.rating || 5) }}",
+              "rightValue": 3,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "claude-draft-reply",
+      "name": "Draft Reply with Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        20
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.ANTHROPIC_API_KEY }}"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 350, messages: [{ role: 'user', content: 'Write a calm, empathetic Google Business Profile reply under 500 characters for this ' + $json.data.rating + '-star review. Do not make legal promises; invite the customer to email support@example.com. Review text: ' + ($json.data.text || '') }] }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "slack-approval-gate",
+      "name": "Slack Human Approval Gate",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        780,
+        20
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendAndWait",
+        "channel": {
+          "mode": "name",
+          "value": "#reputation-ops"
+        },
+        "message": "={{ 'New ' + $('Zumpo New Review Trigger').item.json.data.rating + '-star Google review:\\n\"' + ($('Zumpo New Review Trigger').item.json.data.text || '') + '\"\\n\\nProposed Claude reply:\\n' + ($json.content?.[0]?.text || '') }}",
+        "responseType": "approval",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Approve & Publish",
+            "disapproveLabel": "Reject"
+          }
+        }
+      }
+    },
+    {
+      "id": "zumpo-publish-review-reply",
+      "name": "Zumpo Publish Review Reply",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        20
+      ],
+      "parameters": {
+        "resource": "review",
+        "operation": "reply",
+        "accountId": "={{ $('Zumpo New Review Trigger').item.json.data.accountId }}",
+        "reviewId": "={{ $('Zumpo New Review Trigger').item.json.data.reviewId }}",
+        "messageText": "={{ $('Draft Reply with Claude').item.json.content?.[0]?.text || '' }}"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Zumpo New Review Trigger": {
+      "main": [
+        [
+          {
+            "node": "Is Low-Star Review (<= 3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Low-Star Review (<= 3)": {
+      "main": [
+        [
+          {
+            "node": "Draft Reply with Claude",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Draft Reply with Claude": {
+      "main": [
+        [
+          {
+            "node": "Slack Human Approval Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Human Approval Gate": {
+      "main": [
+        [
+          {
+            "node": "Zumpo Publish Review Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "reviews"
+    },
+    {
+      "name": "google-business"
+    },
+    {
+      "name": "claude"
+    },
+    {
+      "name": "slack"
+    }
+  ]
+}

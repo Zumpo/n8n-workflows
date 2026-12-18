@@ -1,0 +1,178 @@
+{
+  "name": "Zumpo: Typeform Lead to GoHighLevel CRM & WhatsApp Follow-Up",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Capture Typeform leads into GoHighLevel and trigger WhatsApp follow-up\n\nRespond to inbound Typeform inquiries in seconds by logging the lead in GoHighLevel and firing an automated WhatsApp greeting via zumpo.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and attach your **Zumpo API** credential to both Zumpo nodes.\n2. Point your Typeform webhook to **Typeform Submission Webhook**.\n3. Replace `YOUR_GHL_ACCOUNT_ID` and `YOUR_WHATSAPP_ACCOUNT_ID` with your connected Zumpo account IDs.\n4. Submit a test Typeform entry to verify CRM creation and WhatsApp follow-up delivery.\n\nInteractive guide: https://zumpo.io/templates/zapier-typeform-lead-to-crm-and-whatsapp",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "typeform-webhook",
+      "name": "Typeform Submission Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "typeform-lead-submit",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "normalize-typeform-lead",
+      "name": "Normalize Lead & E.164 Phone",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "tf-name",
+              "name": "firstName",
+              "type": "string",
+              "value": "={{ $json.body?.form_response?.answers?.[0]?.text || 'Prospect' }}"
+            },
+            {
+              "id": "tf-email",
+              "name": "email",
+              "type": "string",
+              "value": "={{ $json.body?.form_response?.answers?.[1]?.email || '' }}"
+            },
+            {
+              "id": "tf-phone",
+              "name": "phone",
+              "type": "string",
+              "value": "={{ $json.body?.form_response?.answers?.[2]?.phone_number || '' }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-ghl-contact",
+      "name": "Create GoHighLevel Contact",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        520,
+        60
+      ],
+      "parameters": {
+        "resource": "custom",
+        "operation": "request",
+        "customMethod": "POST",
+        "customPath": "/crm/YOUR_GHL_ACCOUNT_ID/contacts",
+        "customBodyJson": "={{ JSON.stringify({ firstName: $json.firstName, email: $json.email, phone: $json.phone, source: 'typeform' }) }}"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "zumpo-wa-followup",
+      "name": "Send WhatsApp Follow-Up",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        780,
+        60
+      ],
+      "parameters": {
+        "resource": "inbox",
+        "operation": "sendMessage",
+        "accountId": "YOUR_WHATSAPP_ACCOUNT_ID",
+        "conversationId": "={{ $('Normalize Lead & E.164 Phone').item.json.phone }}",
+        "messageText": "={{ 'Hi ' + $('Normalize Lead & E.164 Phone').item.json.firstName + ', thanks for reaching out! Our team received your request and will reply shortly.' }}"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Typeform Submission Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lead & E.164 Phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Lead & E.164 Phone": {
+      "main": [
+        [
+          {
+            "node": "Create GoHighLevel Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create GoHighLevel Contact": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp Follow-Up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "crm"
+    },
+    {
+      "name": "typeform"
+    },
+    {
+      "name": "gohighlevel"
+    },
+    {
+      "name": "whatsapp"
+    }
+  ]
+}

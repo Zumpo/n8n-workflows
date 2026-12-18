@@ -1,0 +1,213 @@
+{
+  "name": "Zumpo: Daily Unified Inbox & Reviews AI Triage Agent",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Summarize unread social DMs, comments, and reviews with draft replies\n\nRun a daily AI triage sweep across social DMs, post comments, and Google Business reviews that groups urgent threads and prepares brand-safe replies for one-click approval.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and attach your **Zumpo API** credential to all three Zumpo nodes.\n2. Set `ANTHROPIC_API_KEY` in n8n environment variables for **Summarize & Draft Replies with Claude**.\n3. Replace `YOUR_ZUMPO_PROFILE_ID` and `YOUR_SLACK_ACCOUNT_ID` with your connected IDs.\n4. This workflow is strictly read-only on customer threads and delivers draft replies to Slack for approval.\n\nInteractive guide: https://zumpo.io/templates/mcp-unified-inbox-triage-agent",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "daily-triage-schedule",
+      "name": "Daily Shift-Start Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "zumpo-list-conversations",
+      "name": "Fetch Unread Inbox Conversations",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "resource": "inbox",
+        "operation": "listConversations",
+        "limit": 25
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "zumpo-list-reviews",
+      "name": "Fetch Recent Reviews",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        520,
+        60
+      ],
+      "parameters": {
+        "resource": "review",
+        "operation": "list",
+        "profileId": "YOUR_ZUMPO_PROFILE_ID",
+        "limit": 25
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "claude-inbox-triage",
+      "name": "Summarize & Draft Replies with Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        60
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.ANTHROPIC_API_KEY }}"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 700, messages: [{ role: 'user', content: 'Triage these social inbox conversations and recent reviews. Group urgent issues first and propose concise brand-safe replies for human review:\\nConversations: ' + JSON.stringify($('Fetch Unread Inbox Conversations').item.json) + '\\nReviews: ' + JSON.stringify($json) }] }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-triage-slack",
+      "name": "Post Triage Brief to Slack",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        60
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "content": "={{ $json.content?.[0]?.text || 'No unread inbox items or reviews require triage.' }}",
+        "scheduleMode": "publishNow",
+        "platformsJson": "[{\"platform\":\"slack\",\"accountId\":\"YOUR_SLACK_ACCOUNT_ID\"}]"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Daily Shift-Start Schedule": {
+      "main": [
+        [
+          {
+            "node": "Fetch Unread Inbox Conversations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Unread Inbox Conversations": {
+      "main": [
+        [
+          {
+            "node": "Fetch Recent Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Recent Reviews": {
+      "main": [
+        [
+          {
+            "node": "Summarize & Draft Replies with Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize & Draft Replies with Claude": {
+      "main": [
+        [
+          {
+            "node": "Post Triage Brief to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "ai-agents"
+    },
+    {
+      "name": "inbox"
+    },
+    {
+      "name": "reviews"
+    },
+    {
+      "name": "claude"
+    }
+  ]
+}

@@ -1,0 +1,214 @@
+{
+  "name": "Zumpo: Weekly Cross-Platform Ad Spend & CAPI Audit Agent",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Audit cross-platform ad performance and CAPI event match quality with Claude\n\nRun a weekly read-only n8n audit workflow that cross-references paid spend, ROAS, and CAPI conversion accuracy across every connected ad network and posts a Claude digest to Slack.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and attach your **Zumpo API** credential to all three Zumpo nodes.\n2. Set `ANTHROPIC_API_KEY` in n8n environment variables for **Synthesize ROAS & CAPI Audit with Claude**.\n3. Replace `YOUR_ZUMPO_PROFILE_ID` and `YOUR_SLACK_ACCOUNT_ID` with your connected IDs.\n4. This workflow performs read-only ad and CAPI audits with zero mutations to live campaigns.\n\nInteractive guide: https://zumpo.io/templates/mcp-ad-spend-and-roas-audit-agent",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "weekly-audit-schedule",
+      "name": "Weekly Monday Audit Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "zumpo-fetch-ad-metrics",
+      "name": "Fetch Cross-Platform Ad Metrics",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "resource": "custom",
+        "operation": "request",
+        "customMethod": "GET",
+        "customPath": "/metrics/ads?profileId=YOUR_ZUMPO_PROFILE_ID&range=14d"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "zumpo-fetch-conversion-audit",
+      "name": "Fetch Latest Conversion Audit",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        520,
+        60
+      ],
+      "parameters": {
+        "resource": "custom",
+        "operation": "request",
+        "customMethod": "GET",
+        "customPath": "/conversion-audit/latest?profileId=YOUR_ZUMPO_PROFILE_ID"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "claude-ad-audit",
+      "name": "Synthesize ROAS & CAPI Audit with Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        60
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.ANTHROPIC_API_KEY }}"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 800, messages: [{ role: 'user', content: 'Produce a read-only executive summary comparing 14-day spend, conversions, and ROAS across Google Ads, TikTok Ads, Meta, and Pinterest Ads, plus the top 3 CAPI match quality fixes:\\nAd Metrics: ' + JSON.stringify($('Fetch Cross-Platform Ad Metrics').item.json) + '\\nConversion Audit: ' + JSON.stringify($json) }] }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-audit-slack",
+      "name": "Send Audit Report to Slack",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        60
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "content": "={{ $json.content?.[0]?.text || 'Weekly ad spend and CAPI audit completed.' }}",
+        "scheduleMode": "publishNow",
+        "platformsJson": "[{\"platform\":\"slack\",\"accountId\":\"YOUR_SLACK_ACCOUNT_ID\"}]"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Weekly Monday Audit Schedule": {
+      "main": [
+        [
+          {
+            "node": "Fetch Cross-Platform Ad Metrics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Cross-Platform Ad Metrics": {
+      "main": [
+        [
+          {
+            "node": "Fetch Latest Conversion Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Latest Conversion Audit": {
+      "main": [
+        [
+          {
+            "node": "Synthesize ROAS & CAPI Audit with Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthesize ROAS & CAPI Audit with Claude": {
+      "main": [
+        [
+          {
+            "node": "Send Audit Report to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "ai-agents"
+    },
+    {
+      "name": "ads"
+    },
+    {
+      "name": "roas"
+    },
+    {
+      "name": "capi"
+    }
+  ]
+}

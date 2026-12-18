@@ -1,0 +1,159 @@
+{
+  "name": "Zumpo: Meta Lead Ads to HubSpot CRM",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Sync Meta Lead Ads directly to HubSpot CRM contacts\n\nReceive real-time Meta Instant Form leads from Facebook and Instagram via zumpo webhooks and write normalized contacts directly to your connected HubSpot CRM account.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and attach your **Zumpo API** credential to both Zumpo nodes.\n2. Connect your Facebook/Instagram lead source and HubSpot account inside the same Zumpo profile.\n3. Replace `YOUR_HUBSPOT_ACCOUNT_ID` in **Zumpo Create HubSpot Contact**.\n4. Activate the workflow so **Zumpo Lead Trigger** auto-registers the `lead.received` webhook.\n\nInteractive guide: https://zumpo.io/templates/n8n-meta-lead-ads-to-hubspot-crm",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "zumpo-lead-trigger",
+      "name": "Zumpo Lead Trigger",
+      "type": "n8n-nodes-zumpo.zumpoTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "events": [
+          "lead.received"
+        ],
+        "webhookSecret": ""
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "map-contact",
+      "name": "Map CRM Contact Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-email",
+              "name": "email",
+              "type": "string",
+              "value": "={{ $json.data?.email || '' }}"
+            },
+            {
+              "id": "f-first",
+              "name": "firstName",
+              "type": "string",
+              "value": "={{ $json.data?.firstName || '' }}"
+            },
+            {
+              "id": "f-last",
+              "name": "lastName",
+              "type": "string",
+              "value": "={{ $json.data?.lastName || '' }}"
+            },
+            {
+              "id": "f-phone",
+              "name": "phone",
+              "type": "string",
+              "value": "={{ $json.data?.phone || '' }}"
+            },
+            {
+              "id": "f-source",
+              "name": "source",
+              "type": "string",
+              "value": "meta_lead_ads"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-crm-contact",
+      "name": "Zumpo Create HubSpot Contact",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        520,
+        60
+      ],
+      "parameters": {
+        "resource": "custom",
+        "operation": "request",
+        "customMethod": "POST",
+        "customPath": "/crm/YOUR_HUBSPOT_ACCOUNT_ID/contacts",
+        "customBodyJson": "={{ JSON.stringify({ email: $json.email, firstName: $json.firstName, lastName: $json.lastName, phone: $json.phone, source: $json.source }) }}"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Zumpo Lead Trigger": {
+      "main": [
+        [
+          {
+            "node": "Map CRM Contact Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map CRM Contact Payload": {
+      "main": [
+        [
+          {
+            "node": "Zumpo Create HubSpot Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "crm"
+    },
+    {
+      "name": "meta-ads"
+    },
+    {
+      "name": "hubspot"
+    }
+  ]
+}

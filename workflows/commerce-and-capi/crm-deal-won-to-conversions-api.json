@@ -1,0 +1,160 @@
+{
+  "name": "Zumpo: Salesforce / Pipedrive Deal Won to Meta & CM360 CAPI",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Push Salesforce or Pipedrive closed-won deals to Meta & CM360 CAPI\n\nTrain ad bidding algorithms on real revenue instead of form fills by streaming closed-won CRM deal values directly to Meta CAPI and Campaign Manager 360 Floodlight. For Google Ads, use conversion actions and uploadConversionAdjustments.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and add your **Zumpo API** credential.\n2. Connect Meta CAPI and Campaign Manager 360 destinations inside your Zumpo profile.\n3. Point your Salesforce or Pipedrive Closed-Won webhook to **CRM Deal Won Webhook**.\n4. Replace `YOUR_ZUMPO_PROFILE_ID` in **Send Offline Deal to CAPI** and test with one sample deal.\n\nInteractive guide: https://zumpo.io/templates/make-crm-deal-won-to-conversions-api",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "crm-deal-webhook",
+      "name": "CRM Deal Won Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "crm-deal-closed-won",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "extract-deal",
+      "name": "Extract Offline Deal Revenue",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "deal-evid",
+              "name": "eventId",
+              "type": "string",
+              "value": "={{ 'crm_deal_' + String($json.body?.dealId || $json.body?.id || '0') }}"
+            },
+            {
+              "id": "deal-idem",
+              "name": "idempotencyKey",
+              "type": "string",
+              "value": "={{ 'crm-deal:' + String($json.body?.dealId || $json.body?.id || '0') }}"
+            },
+            {
+              "id": "deal-val",
+              "name": "eventValue",
+              "type": "number",
+              "value": "={{ Number($json.body?.amount || $json.body?.value || 0) }}"
+            },
+            {
+              "id": "deal-cur",
+              "name": "currency",
+              "type": "string",
+              "value": "={{ String($json.body?.currency || 'USD').toUpperCase() }}"
+            },
+            {
+              "id": "deal-email",
+              "name": "userEmail",
+              "type": "string",
+              "value": "={{ String($json.body?.contactEmail || $json.body?.email || '') }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-offline-capi",
+      "name": "Send Offline Deal to CAPI",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        540,
+        60
+      ],
+      "parameters": {
+        "resource": "event",
+        "operation": "send",
+        "profileId": "YOUR_ZUMPO_PROFILE_ID",
+        "eventName": "Purchase",
+        "eventId": "={{ $json.eventId }}",
+        "eventValue": "={{ $json.eventValue }}",
+        "currency": "={{ $json.currency }}",
+        "userEmail": "={{ $json.userEmail }}",
+        "idempotencyKey": "={{ $json.idempotencyKey }}"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "CRM Deal Won Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract Offline Deal Revenue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Offline Deal Revenue": {
+      "main": [
+        [
+          {
+            "node": "Send Offline Deal to CAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "capi"
+    },
+    {
+      "name": "salesforce"
+    },
+    {
+      "name": "pipedrive"
+    },
+    {
+      "name": "offline-conversions"
+    }
+  ]
+}

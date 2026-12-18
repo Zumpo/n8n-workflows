@@ -1,0 +1,142 @@
+{
+  "name": "Zumpo: YouTube Upload to X, LinkedIn, Bluesky & Threads",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Cross-post new YouTube videos to X, LinkedIn, Bluesky, and Threads\n\nPromote every newly published YouTube video across four social networks in one API call, respecting each network character cap and link preview formatting.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and add your **Zumpo API** credential.\n2. Replace `YOUR_YOUTUBE_CHANNEL_ID` in **YouTube Channel RSS** with your YouTube channel ID.\n3. Replace `YOUR_TWITTER_ACCOUNT_ID`, `YOUR_LINKEDIN_ACCOUNT_ID`, `YOUR_BLUESKY_ACCOUNT_ID`, and `YOUR_THREADS_ACCOUNT_ID`.\n4. Run once manually to verify character limits across all four networks, then activate.\n\nInteractive guide: https://zumpo.io/templates/n8n-youtube-upload-to-social-crosspost",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "youtube-rss",
+      "name": "YouTube Channel RSS",
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=YOUR_YOUTUBE_CHANNEL_ID",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "build-announcements",
+      "name": "Build Platform Copy",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "yt-copy",
+              "name": "announcement",
+              "type": "string",
+              "value": "={{ 'New video: ' + ($json.title || 'Latest upload') + '\\n\\nWatch now: ' + ($json.link || '') }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-crosspost",
+      "name": "Zumpo Cross-Post to 4 Networks",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        520,
+        60
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "content": "={{ $json.announcement }}",
+        "scheduleMode": "publishNow",
+        "platformsJson": "[{\"platform\":\"twitter\",\"accountId\":\"YOUR_TWITTER_ACCOUNT_ID\"},{\"platform\":\"linkedin\",\"accountId\":\"YOUR_LINKEDIN_ACCOUNT_ID\"},{\"platform\":\"bluesky\",\"accountId\":\"YOUR_BLUESKY_ACCOUNT_ID\"},{\"platform\":\"threads\",\"accountId\":\"YOUR_THREADS_ACCOUNT_ID\"}]"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "YouTube Channel RSS": {
+      "main": [
+        [
+          {
+            "node": "Build Platform Copy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Platform Copy": {
+      "main": [
+        [
+          {
+            "node": "Zumpo Cross-Post to 4 Networks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "publishing"
+    },
+    {
+      "name": "youtube"
+    },
+    {
+      "name": "twitter"
+    },
+    {
+      "name": "linkedin"
+    },
+    {
+      "name": "bluesky"
+    },
+    {
+      "name": "threads"
+    }
+  ]
+}

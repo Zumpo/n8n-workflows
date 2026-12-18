@@ -1,0 +1,135 @@
+{
+  "name": "Zumpo: Shopify Order to WhatsApp Confirmation",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Send WhatsApp order confirmations from Shopify webhooks\n\nListen for new Shopify order events, validate order details via zumpo commerce endpoints, and dispatch an approved WhatsApp Cloud confirmation message.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and configure your **Zumpo API** credential.\n2. Point Shopify `orders/create` webhooks to the **Shopify Order Webhook** URL.\n3. Replace `YOUR_WHATSAPP_ACCOUNT_ID` in **Zumpo Send WhatsApp Message** with your connected WhatsApp Cloud account ID.\n4. Verify with a sample Shopify order payload, then activate the workflow.\n\nInteractive guide: https://zumpo.io/templates/n8n-shopify-order-to-whatsapp-notification",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "shopify-order-webhook",
+      "name": "Shopify Order Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "shopify-order-created",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "format-order",
+      "name": "Format WhatsApp Body",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "wa-msg",
+              "name": "messageText",
+              "type": "string",
+              "value": "={{ 'Order ' + ($json.body?.name || '#1001') + ' confirmed for ' + ($json.body?.total_price || '0.00') + ' ' + ($json.body?.currency || 'USD') + '.' }}"
+            },
+            {
+              "id": "wa-conv",
+              "name": "conversationId",
+              "type": "string",
+              "value": "={{ $json.body?.customer?.phone || $json.body?.phone || '' }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-whatsapp-send",
+      "name": "Zumpo Send WhatsApp Message",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        520,
+        60
+      ],
+      "parameters": {
+        "resource": "inbox",
+        "operation": "sendMessage",
+        "accountId": "YOUR_WHATSAPP_ACCOUNT_ID",
+        "conversationId": "={{ $json.conversationId }}",
+        "messageText": "={{ $json.messageText }}"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Shopify Order Webhook": {
+      "main": [
+        [
+          {
+            "node": "Format WhatsApp Body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format WhatsApp Body": {
+      "main": [
+        [
+          {
+            "node": "Zumpo Send WhatsApp Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "commerce"
+    },
+    {
+      "name": "shopify"
+    },
+    {
+      "name": "whatsapp"
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "name": "Zumpo: Instagram Keyword Comment to Private DM",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Trigger private Instagram DM replies from keyword comments\n\nTurn high-intent Instagram post comments containing a trigger keyword into instant private DM replies with a resource link and optional public acknowledgment.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and select your **Zumpo API** credential on both Zumpo nodes.\n2. Customize the trigger keyword (`guide`) in **Contains Keyword GUIDE**.\n3. Update the private DM copy in **Zumpo Private Reply DM** with your lead magnet link.\n4. Activate the workflow to auto-register the `comment.received` webhook in Zumpo.\n\nInteractive guide: https://zumpo.io/templates/n8n-instagram-comment-to-dm-automation",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "comment-trigger",
+      "name": "Zumpo Comment Trigger",
+      "type": "n8n-nodes-zumpo.zumpoTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "events": [
+          "comment.received"
+        ],
+        "webhookSecret": ""
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "keyword-check",
+      "name": "Contains Keyword GUIDE",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-guide",
+              "leftValue": "={{ $json.data?.text || '' }}",
+              "rightValue": "guide",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-private-reply",
+      "name": "Zumpo Private Reply DM",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        540,
+        20
+      ],
+      "parameters": {
+        "resource": "comment",
+        "operation": "privateReply",
+        "accountId": "={{ $json.data.accountId }}",
+        "postId": "={{ $json.data.postId }}",
+        "commentId": "={{ $json.data.commentId }}",
+        "messageText": "Here is the workflow checklist you asked for: https://zumpo.io/templates"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Zumpo Comment Trigger": {
+      "main": [
+        [
+          {
+            "node": "Contains Keyword GUIDE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contains Keyword GUIDE": {
+      "main": [
+        [
+          {
+            "node": "Zumpo Private Reply DM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "inbox"
+    },
+    {
+      "name": "instagram"
+    },
+    {
+      "name": "dm"
+    }
+  ]
+}

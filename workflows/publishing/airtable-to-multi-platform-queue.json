@@ -1,0 +1,131 @@
+{
+  "name": "Zumpo: Airtable Editorial Calendar to Multi-Platform Queue",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Publish approved Airtable rows into Zumpo queues\n\nTurn an Airtable editorial calendar into an automated multi-platform queue: moving a record to Approved assigns the next zumpo queue slot and writes back the post ID.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and add your **Zumpo API** and **Airtable** credentials.\n2. Replace `YOUR_AIRTABLE_BASE_ID` and `YOUR_AIRTABLE_TABLE_ID` in **Airtable Approved Records Trigger**.\n3. Replace `YOUR_ZUMPO_PROFILE_ID`, `YOUR_ZUMPO_QUEUE_ID`, and the four social account IDs in **Queue Post via Zumpo**.\n4. Move one sample record to Approved and run once before activating.\n\nInteractive guide: https://zumpo.io/templates/make-airtable-to-multi-platform-queue",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "airtable-trigger",
+      "name": "Airtable Approved Records Trigger",
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "application": "YOUR_AIRTABLE_BASE_ID",
+        "table": "YOUR_AIRTABLE_TABLE_ID",
+        "triggerField": "ApprovedAt",
+        "additionalFields": {}
+      }
+    },
+    {
+      "id": "format-airtable-row",
+      "name": "Format Editorial Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "at-content",
+              "name": "postContent",
+              "type": "string",
+              "value": "={{ ($json.fields?.Caption || '') + ($json.fields?.Hashtags ? '\\n\\n' + $json.fields.Hashtags : '') }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-queue-post",
+      "name": "Queue Post via Zumpo",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        540,
+        60
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "content": "={{ $json.postContent }}",
+        "scheduleMode": "queue",
+        "queuedFromProfile": "YOUR_ZUMPO_PROFILE_ID",
+        "queueId": "YOUR_ZUMPO_QUEUE_ID",
+        "platformsJson": "[{\"platform\":\"linkedin\",\"accountId\":\"YOUR_LINKEDIN_ACCOUNT_ID\"},{\"platform\":\"twitter\",\"accountId\":\"YOUR_TWITTER_ACCOUNT_ID\"},{\"platform\":\"instagram\",\"accountId\":\"YOUR_INSTAGRAM_ACCOUNT_ID\"},{\"platform\":\"facebook\",\"accountId\":\"YOUR_FACEBOOK_ACCOUNT_ID\"}]"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Airtable Approved Records Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format Editorial Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Editorial Row": {
+      "main": [
+        [
+          {
+            "node": "Queue Post via Zumpo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "publishing"
+    },
+    {
+      "name": "airtable"
+    },
+    {
+      "name": "queue"
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "name": "Zumpo: TikTok Lead Ads to Pipedrive CRM Pipeline",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Route TikTok ad leads into Pipedrive CRM pipelines\n\nEliminate CSV exports from TikTok Ads Manager by routing every instant form lead directly into your Pipedrive CRM pipeline with ad campaign attribution.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and select your **Zumpo API** credential on both Zumpo nodes.\n2. Connect TikTok Ads and Pipedrive under the same Zumpo profile.\n3. Replace `YOUR_PIPEDRIVE_ACCOUNT_ID` in **Upsert Pipedrive Contact**.\n4. Activate the workflow to auto-subscribe to real-time `lead.received` webhooks.\n\nInteractive guide: https://zumpo.io/templates/make-tiktok-lead-to-pipedrive-deal",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "zumpo-tt-lead-trigger",
+      "name": "Zumpo TikTok Lead Trigger",
+      "type": "n8n-nodes-zumpo.zumpoTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "events": [
+          "lead.received"
+        ],
+        "webhookSecret": ""
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "extract-tt-lead",
+      "name": "Extract Lead & Campaign Attribution",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "tt-name",
+              "name": "name",
+              "type": "string",
+              "value": "={{ $json.data?.fullName || $json.data?.firstName || 'TikTok Lead' }}"
+            },
+            {
+              "id": "tt-email",
+              "name": "email",
+              "type": "string",
+              "value": "={{ $json.data?.email || '' }}"
+            },
+            {
+              "id": "tt-phone",
+              "name": "phone",
+              "type": "string",
+              "value": "={{ $json.data?.phone || '' }}"
+            },
+            {
+              "id": "tt-camp",
+              "name": "campaignId",
+              "type": "string",
+              "value": "={{ $json.data?.campaignId || '' }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-pipedrive-contact",
+      "name": "Upsert Pipedrive Contact",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        540,
+        60
+      ],
+      "parameters": {
+        "resource": "custom",
+        "operation": "request",
+        "customMethod": "POST",
+        "customPath": "/crm/YOUR_PIPEDRIVE_ACCOUNT_ID/contacts",
+        "customBodyJson": "={{ JSON.stringify({ firstName: $json.name, email: $json.email, phone: $json.phone, source: 'tiktok_lead_ads', notes: 'TikTok campaignId: ' + $json.campaignId }) }}"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Zumpo TikTok Lead Trigger": {
+      "main": [
+        [
+          {
+            "node": "Extract Lead & Campaign Attribution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Lead & Campaign Attribution": {
+      "main": [
+        [
+          {
+            "node": "Upsert Pipedrive Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "crm"
+    },
+    {
+      "name": "tiktok-ads"
+    },
+    {
+      "name": "pipedrive"
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "name": "Zumpo: Git Release Notes to LinkedIn, X & Discord Launch Drafts",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Turn git release notes into LinkedIn, X, and Discord launch posts\n\nTurn GitHub release notes into developer-grade LinkedIn, X, and Discord launch drafts automatically on every release tag.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and add your **Zumpo API** credential.\n2. Point your GitHub repository `release` webhook to **GitHub Release Webhook**.\n3. Set `ANTHROPIC_API_KEY` in n8n environment variables and replace your LinkedIn, X, and Discord account IDs.\n4. Launches are created in `draft` mode for one-click review before publishing.\n\nInteractive guide: https://zumpo.io/templates/mcp-cursor-release-notes-to-social",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "github-release-webhook",
+      "name": "GitHub Release Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "github-release-published",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "claude-release-copy",
+      "name": "Generate Release Launch Copy",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.ANTHROPIC_API_KEY }}"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 500, messages: [{ role: 'user', content: 'Turn this GitHub release into a developer-grade launch announcement under 260 characters with the release URL:\\nTag: ' + ($json.body?.release?.tag_name || '') + '\\nURL: ' + ($json.body?.release?.html_url || '') + '\\nNotes: ' + ($json.body?.release?.body || '') }] }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-release-draft",
+      "name": "Stage Multi-Platform Release Draft",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        540,
+        60
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "content": "={{ $json.content?.[0]?.text || 'New release shipped!' }}",
+        "scheduleMode": "draft",
+        "platformsJson": "[{\"platform\":\"linkedin\",\"accountId\":\"YOUR_LINKEDIN_ACCOUNT_ID\"},{\"platform\":\"twitter\",\"accountId\":\"YOUR_TWITTER_ACCOUNT_ID\"},{\"platform\":\"discord\",\"accountId\":\"YOUR_DISCORD_ACCOUNT_ID\"}]"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "GitHub Release Webhook": {
+      "main": [
+        [
+          {
+            "node": "Generate Release Launch Copy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Release Launch Copy": {
+      "main": [
+        [
+          {
+            "node": "Stage Multi-Platform Release Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "ai-agents"
+    },
+    {
+      "name": "release-notes"
+    },
+    {
+      "name": "linkedin"
+    },
+    {
+      "name": "twitter"
+    },
+    {
+      "name": "discord"
+    }
+  ]
+}

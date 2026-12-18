@@ -1,0 +1,146 @@
+{
+  "name": "Zumpo: Notion Content Calendar to Instagram, LinkedIn & Threads",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Publish ready Notion calendar items to Instagram, LinkedIn, and Threads\n\nLet writers draft in Notion and flip Status to Ready to Schedule so n8n queues every post across Instagram, LinkedIn, and Threads with zero dashboard switching.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and add your **Zumpo API** and **Notion** credentials.\n2. Replace `YOUR_NOTION_DATABASE_ID` in **Notion Database Trigger**.\n3. Replace `YOUR_ZUMPO_PROFILE_ID`, `YOUR_ZUMPO_QUEUE_ID`, and your Instagram, LinkedIn, and Threads account IDs.\n4. Flip one Notion item Status to `Ready to Schedule` to test queueing, then activate.\n\nInteractive guide: https://zumpo.io/templates/zapier-notion-content-calendar-to-social",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "notion-trigger",
+      "name": "Notion Database Trigger",
+      "type": "n8n-nodes-base.notionTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "event": "pagedUpdatedInDatabase",
+        "databaseId": "YOUR_NOTION_DATABASE_ID",
+        "simple": true
+      }
+    },
+    {
+      "id": "check-ready-status",
+      "name": "Check Ready to Schedule Status",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "notion-ready",
+              "leftValue": "={{ $json.property_status || $json.Status || '' }}",
+              "rightValue": "Ready to Schedule",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-notion-queue",
+      "name": "Queue Multi-Platform Post",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        540,
+        20
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "content": "={{ $json.property_copy || $json.Copy || $json.name || '' }}",
+        "scheduleMode": "queue",
+        "queuedFromProfile": "YOUR_ZUMPO_PROFILE_ID",
+        "queueId": "YOUR_ZUMPO_QUEUE_ID",
+        "platformsJson": "[{\"platform\":\"instagram\",\"accountId\":\"YOUR_INSTAGRAM_ACCOUNT_ID\"},{\"platform\":\"linkedin\",\"accountId\":\"YOUR_LINKEDIN_ACCOUNT_ID\"},{\"platform\":\"threads\",\"accountId\":\"YOUR_THREADS_ACCOUNT_ID\"}]"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Notion Database Trigger": {
+      "main": [
+        [
+          {
+            "node": "Check Ready to Schedule Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Ready to Schedule Status": {
+      "main": [
+        [
+          {
+            "node": "Queue Multi-Platform Post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "publishing"
+    },
+    {
+      "name": "notion"
+    },
+    {
+      "name": "instagram"
+    },
+    {
+      "name": "linkedin"
+    },
+    {
+      "name": "threads"
+    }
+  ]
+}

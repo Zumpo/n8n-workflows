@@ -1,0 +1,190 @@
+{
+  "name": "Zumpo: Shopify Order 4x CAPI Deduplication (Meta, Google, TikTok, Snap)",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Forward Shopify orders to Meta, Google, TikTok & Snap CAPI\n\nEliminate browser pixel drop-off across four ad networks at once: capture Shopify orders/paid webhooks and fan out one deduplicated server-side Purchase event to Meta, Google Ads, TikTok, and Snapchat.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and attach your **Zumpo API** credential to both Zumpo nodes.\n2. Connect Meta, Google Ads, TikTok Ads, and Snapchat Ads CAPI destinations under one Zumpo profile.\n3. Replace `YOUR_ZUMPO_PROFILE_ID` in **Zumpo 4x CAPI Fan-Out** and **Check CAPI Match Accuracy**.\n4. Point Shopify `orders/paid` webhooks to **Shopify Orders Paid Webhook** and ensure browser pixels use `shopify_order_{id}`.\n\nInteractive guide: https://zumpo.io/templates/shopify-order-4x-capi-deduplication",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "shopify-paid-webhook",
+      "name": "Shopify Orders Paid Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "shopify-orders-paid-4x-capi",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "normalize-dedup-keys",
+      "name": "Normalize Deduplication Keys",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dedup-event-id",
+              "name": "eventId",
+              "type": "string",
+              "value": "={{ 'shopify_order_' + String($json.body.id) }}"
+            },
+            {
+              "id": "dedup-idempotency-key",
+              "name": "idempotencyKey",
+              "type": "string",
+              "value": "={{ 'order:' + String($json.body.id) }}"
+            },
+            {
+              "id": "dedup-value",
+              "name": "eventValue",
+              "type": "number",
+              "value": "={{ Number($json.body.total_price || 0) }}"
+            },
+            {
+              "id": "dedup-currency",
+              "name": "currency",
+              "type": "string",
+              "value": "={{ String($json.body.currency || 'USD').toUpperCase() }}"
+            },
+            {
+              "id": "dedup-email",
+              "name": "userEmail",
+              "type": "string",
+              "value": "={{ String($json.body.email || $json.body.customer?.email || '') }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-4x-capi-send",
+      "name": "Zumpo 4x CAPI Fan-Out",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        540,
+        60
+      ],
+      "parameters": {
+        "resource": "event",
+        "operation": "send",
+        "profileId": "YOUR_ZUMPO_PROFILE_ID",
+        "eventName": "Purchase",
+        "eventId": "={{ $json.eventId }}",
+        "eventValue": "={{ $json.eventValue }}",
+        "currency": "={{ $json.currency }}",
+        "userEmail": "={{ $json.userEmail }}",
+        "idempotencyKey": "={{ $json.idempotencyKey }}"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "zumpo-capi-accuracy",
+      "name": "Check CAPI Match Accuracy",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        820,
+        60
+      ],
+      "parameters": {
+        "resource": "custom",
+        "operation": "request",
+        "customMethod": "GET",
+        "customPath": "/events/accuracy?profileId=YOUR_ZUMPO_PROFILE_ID"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Shopify Orders Paid Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Deduplication Keys",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Deduplication Keys": {
+      "main": [
+        [
+          {
+            "node": "Zumpo 4x CAPI Fan-Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zumpo 4x CAPI Fan-Out": {
+      "main": [
+        [
+          {
+            "node": "Check CAPI Match Accuracy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "capi"
+    },
+    {
+      "name": "shopify"
+    },
+    {
+      "name": "deduplication"
+    }
+  ]
+}

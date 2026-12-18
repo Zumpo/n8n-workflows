@@ -1,0 +1,159 @@
+{
+  "name": "Zumpo: Creator Campaign View-Bot & Cap-Seeking Fraud Alert",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Alert Slack on creator view-bot bursts and cap-seeking fraud\n\nAutomatically audit creator campaign posts against zumpo deterministic authenticity scoring to flag cap_seeking payout ceilings, late view bursts, and view-bot anomalies in Slack.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and attach your **Zumpo API** credential to both Zumpo nodes.\n2. Replace `YOUR_ZUMPO_PROFILE_ID` in **Fetch Post Authenticity Reports** and `YOUR_SLACK_ACCOUNT_ID` in **Send Payout Hold Alert to Slack**.\n3. Adjust the score threshold (`< 60`) or anomaly signal list in **Flag Low Score or cap_seeking**.\n4. Run once manually on historical posts, then enable the hourly scan.\n\nInteractive guide: https://zumpo.io/templates/creator-campaign-view-bot-fraud-alert",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "hourly-fraud-schedule",
+      "name": "Hourly Fraud Scan Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "zumpo-fetch-authenticity",
+      "name": "Fetch Post Authenticity Reports",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "resource": "custom",
+        "operation": "request",
+        "customMethod": "GET",
+        "customPath": "/analytics/authenticity?profileId=YOUR_ZUMPO_PROFILE_ID&limit=50"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "filter-fraud-signals",
+      "name": "Flag Low Score or cap_seeking",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        60
+      ],
+      "parameters": {
+        "jsCode": "const payload = $input.first().json;\nconst reports = Array.isArray(payload.items) ? payload.items : Array.isArray(payload.data) ? payload.data : [];\nconst watchSignals = new Set(['cap_seeking', 'late_block', 'view_follower_gap', 'flat_engagement']);\nreturn reports\n  .filter((r) => {\n    const codes = (r.reasons || r.signals || []).map((s) => s.code || s);\n    return (typeof r.score === 'number' && r.score < 60) || codes.some((c) => watchSignals.has(c));\n  })\n  .map((r) => ({\n    json: {\n      postId: r.postId,\n      score: r.score,\n      verdict: r.verdict,\n      codes: (r.reasons || r.signals || []).map((s) => s.code || s),\n      alertText: `HOLD PAYOUT: Post ${r.postId} scored ${r.score}/100 (${r.verdict}). Signals: ${(r.reasons || r.signals || []).map((s) => s.code || s).join(', ')}`,\n    },\n  }));"
+      }
+    },
+    {
+      "id": "zumpo-slack-fraud-alert",
+      "name": "Send Payout Hold Alert to Slack",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        820,
+        60
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "content": "={{ $json.alertText }}",
+        "scheduleMode": "publishNow",
+        "platformsJson": "[{\"platform\":\"slack\",\"accountId\":\"YOUR_SLACK_ACCOUNT_ID\"}]"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Hourly Fraud Scan Schedule": {
+      "main": [
+        [
+          {
+            "node": "Fetch Post Authenticity Reports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Post Authenticity Reports": {
+      "main": [
+        [
+          {
+            "node": "Flag Low Score or cap_seeking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flag Low Score or cap_seeking": {
+      "main": [
+        [
+          {
+            "node": "Send Payout Hold Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "ai-agents"
+    },
+    {
+      "name": "fraud"
+    },
+    {
+      "name": "creators"
+    },
+    {
+      "name": "slack"
+    }
+  ]
+}

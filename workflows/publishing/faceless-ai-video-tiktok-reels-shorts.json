@@ -1,0 +1,167 @@
+{
+  "name": "Zumpo: Faceless AI Video to TikTok, Reels & YouTube Shorts",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Publish faceless AI videos to TikTok, Reels, and YouTube Shorts\n\nReceive finished vertical MP4 renders from your AI video pipeline, prepare platform-safe assets with zumpo media prepare, and publish across TikTok, Instagram Reels, and YouTube Shorts asynchronously.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and attach your **Zumpo API** credential to all three Zumpo nodes.\n2. Point your AI video renderer webhook to **AI Video Render Webhook** with `videoUrl` and `caption` fields.\n3. Replace `YOUR_TIKTOK_ACCOUNT_ID`, `YOUR_INSTAGRAM_ACCOUNT_ID`, and `YOUR_YOUTUBE_ACCOUNT_ID`.\n4. Test once with a sample MP4 URL, then activate the workflow.\n\nInteractive guide: https://zumpo.io/templates/faceless-ai-video-tiktok-reels-shorts",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "ai-video-webhook",
+      "name": "AI Video Render Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "faceless-ai-video-ready",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-prepare-tiktok",
+      "name": "Prepare Video for TikTok",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "resource": "media",
+        "operation": "prepare",
+        "mediaUrl": "={{ $json.body.videoUrl }}",
+        "mediaTarget": "tiktok"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "zumpo-prepare-instagram",
+      "name": "Prepare Video for Instagram Reels",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        520,
+        60
+      ],
+      "parameters": {
+        "resource": "media",
+        "operation": "prepare",
+        "mediaUrl": "={{ $('AI Video Render Webhook').item.json.body.videoUrl }}",
+        "mediaTarget": "instagram"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "zumpo-publish-shorts",
+      "name": "Publish to TikTok, Reels & Shorts",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        780,
+        60
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "content": "={{ $('AI Video Render Webhook').item.json.body.caption }}",
+        "scheduleMode": "publishNow",
+        "platformsJson": "[{\"platform\":\"tiktok\",\"accountId\":\"YOUR_TIKTOK_ACCOUNT_ID\",\"options\":{\"privacyLevel\":\"PUBLIC_TO_EVERYONE\",\"allowComment\":true,\"allowDuet\":true,\"allowStitch\":true}},{\"platform\":\"instagram\",\"accountId\":\"YOUR_INSTAGRAM_ACCOUNT_ID\",\"options\":{\"contentType\":\"reel\",\"shareToFeed\":true}},{\"platform\":\"youtube\",\"accountId\":\"YOUR_YOUTUBE_ACCOUNT_ID\",\"options\":{\"title\":\"Faceless AI Short\",\"privacyStatus\":\"public\"}}]"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "AI Video Render Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare Video for TikTok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Video for TikTok": {
+      "main": [
+        [
+          {
+            "node": "Prepare Video for Instagram Reels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Video for Instagram Reels": {
+      "main": [
+        [
+          {
+            "node": "Publish to TikTok, Reels & Shorts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "publishing"
+    },
+    {
+      "name": "video"
+    },
+    {
+      "name": "tiktok"
+    },
+    {
+      "name": "instagram"
+    },
+    {
+      "name": "youtube"
+    }
+  ]
+}

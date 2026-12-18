@@ -1,0 +1,168 @@
+{
+  "name": "Zumpo: WooCommerce New Product to Pinterest Pin",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Publish new WooCommerce products as Pinterest pins\n\nTurn every new WooCommerce store launch into an evergreen Pinterest pin with product title, price copy, hero photo, and direct checkout URL.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and attach your **Zumpo API** credential to both Zumpo nodes.\n2. In WooCommerce, add a `Product created` webhook pointed at **WooCommerce New Product Webhook**.\n3. Replace `YOUR_PINTEREST_ACCOUNT_ID` and `YOUR_PINTEREST_BOARD_ID` in **Publish Pinterest Pin**.\n4. Test once with a newly published product, then activate the workflow.\n\nInteractive guide: https://zumpo.io/templates/make-woocommerce-product-to-pinterest-pins",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "woo-webhook",
+      "name": "WooCommerce New Product Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "woocommerce-product-created",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "compose-pin",
+      "name": "Compose Pin Copy",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "pin-text",
+              "name": "pinContent",
+              "type": "string",
+              "value": "={{ ($json.body?.name || 'New arrival') + ' - ' + ($json.body?.price ? '$' + $json.body.price : '') + '\\n\\n' + ($json.body?.permalink || '') }}"
+            },
+            {
+              "id": "pin-img",
+              "name": "imageUrl",
+              "type": "string",
+              "value": "={{ $json.body?.images?.[0]?.src || 'https://example.com/product.jpg' }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-prepare-pin-img",
+      "name": "Prepare Product Image for Pinterest",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        520,
+        60
+      ],
+      "parameters": {
+        "resource": "media",
+        "operation": "prepare",
+        "mediaUrl": "={{ $json.imageUrl }}",
+        "mediaTarget": "pinterest"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "zumpo-publish-pin",
+      "name": "Publish Pinterest Pin",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        780,
+        60
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "content": "={{ $('Compose Pin Copy').item.json.pinContent }}",
+        "scheduleMode": "publishNow",
+        "platformsJson": "[{\"platform\":\"pinterest\",\"accountId\":\"YOUR_PINTEREST_ACCOUNT_ID\",\"options\":{\"boardId\":\"YOUR_PINTEREST_BOARD_ID\"}}]"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "WooCommerce New Product Webhook": {
+      "main": [
+        [
+          {
+            "node": "Compose Pin Copy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose Pin Copy": {
+      "main": [
+        [
+          {
+            "node": "Prepare Product Image for Pinterest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Product Image for Pinterest": {
+      "main": [
+        [
+          {
+            "node": "Publish Pinterest Pin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "publishing"
+    },
+    {
+      "name": "woocommerce"
+    },
+    {
+      "name": "pinterest"
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "name": "Zumpo: WordPress Blog Post to LinkedIn, Facebook & X",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Share new WordPress posts across LinkedIn, Facebook, and X\n\nAutomatically promote every published WordPress article with its featured image and tailored excerpt copy across LinkedIn, Facebook, and X in one n8n workflow run.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and attach your **Zumpo API** credential to both Zumpo nodes.\n2. Configure a WordPress webhook on `post.published` pointing to **WordPress Published Post Webhook**.\n3. Replace `YOUR_LINKEDIN_ACCOUNT_ID`, `YOUR_FACEBOOK_ACCOUNT_ID`, and `YOUR_TWITTER_ACCOUNT_ID`.\n4. Publish a test article to verify featured image preparation and multi-channel delivery.\n\nInteractive guide: https://zumpo.io/templates/make-wordpress-blog-to-social-threads",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "wp-webhook",
+      "name": "WordPress Published Post Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "wordpress-post-published",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "clean-excerpt",
+      "name": "Strip HTML & Format Excerpt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "wp-copy",
+              "name": "postContent",
+              "type": "string",
+              "value": "={{ ($json.body?.title || 'New article') + '\\n\\n' + String($json.body?.excerpt || '').replace(/<[^>]+>/g, '').slice(0, 180).trim() + '\\n\\n' + ($json.body?.url || '') }}"
+            },
+            {
+              "id": "wp-img",
+              "name": "featuredImageUrl",
+              "type": "string",
+              "value": "={{ $json.body?.featured_image_url || 'https://example.com/featured.jpg' }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-prepare-wp-image",
+      "name": "Prepare Featured Image",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        520,
+        60
+      ],
+      "parameters": {
+        "resource": "media",
+        "operation": "prepare",
+        "mediaUrl": "={{ $json.featuredImageUrl }}",
+        "mediaTarget": "linkedin"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "zumpo-wp-publish",
+      "name": "Publish to LinkedIn, Facebook & X",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        780,
+        60
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "content": "={{ $('Strip HTML & Format Excerpt').item.json.postContent }}",
+        "scheduleMode": "publishNow",
+        "platformsJson": "[{\"platform\":\"linkedin\",\"accountId\":\"YOUR_LINKEDIN_ACCOUNT_ID\"},{\"platform\":\"facebook\",\"accountId\":\"YOUR_FACEBOOK_ACCOUNT_ID\"},{\"platform\":\"twitter\",\"accountId\":\"YOUR_TWITTER_ACCOUNT_ID\"}]"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "WordPress Published Post Webhook": {
+      "main": [
+        [
+          {
+            "node": "Strip HTML & Format Excerpt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Strip HTML & Format Excerpt": {
+      "main": [
+        [
+          {
+            "node": "Prepare Featured Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Featured Image": {
+      "main": [
+        [
+          {
+            "node": "Publish to LinkedIn, Facebook & X",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "publishing"
+    },
+    {
+      "name": "wordpress"
+    },
+    {
+      "name": "linkedin"
+    },
+    {
+      "name": "facebook"
+    },
+    {
+      "name": "twitter"
+    }
+  ]
+}

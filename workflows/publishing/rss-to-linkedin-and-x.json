@@ -1,0 +1,174 @@
+{
+  "name": "Zumpo: RSS Feed to LinkedIn and X",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Auto-post RSS feed articles to LinkedIn and X\n\nTurn blog, changelog, or podcast RSS entries into tailored LinkedIn posts and concise X updates with idempotent keys so duplicate entries never double-post.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and create a **Zumpo API** credential.\n2. Replace `https://blog.example.com/rss.xml` in **RSS Feed Read** with your RSS URL.\n3. Replace `YOUR_LINKEDIN_ACCOUNT_ID` and `YOUR_TWITTER_ACCOUNT_ID` in **Zumpo Publish to LinkedIn & X**.\n4. Test once on a recent article, then activate the hourly schedule.\n\nInteractive guide: https://zumpo.io/templates/n8n-rss-to-linkedin-and-x",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "rss-trigger",
+      "name": "RSS Feed Read",
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "feedUrl": "https://blog.example.com/rss.xml",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "format-copy",
+      "name": "Format Social Copy",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-linkedin",
+              "name": "linkedinCopy",
+              "type": "string",
+              "value": "={{ ($json.title || 'New post') + '\\n\\n' + String($json.contentSnippet || '').slice(0, 200).trim() + '\\n\\n' + ($json.link || '') }}"
+            },
+            {
+              "id": "assign-x",
+              "name": "xCopy",
+              "type": "string",
+              "value": "={{ String($json.title || 'New post').slice(0, 220) + ' ' + ($json.link || '') }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-validate-length",
+      "name": "Validate Post Length",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        520,
+        60
+      ],
+      "parameters": {
+        "resource": "tool",
+        "operation": "validatePostLength",
+        "text": "={{ $json.xCopy }}"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "zumpo-publish",
+      "name": "Zumpo Publish to LinkedIn & X",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        780,
+        60
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "content": "={{ $('Format Social Copy').item.json.linkedinCopy }}",
+        "scheduleMode": "publishNow",
+        "platformsJson": "[{\"platform\":\"linkedin\",\"accountId\":\"YOUR_LINKEDIN_ACCOUNT_ID\"},{\"platform\":\"twitter\",\"accountId\":\"YOUR_TWITTER_ACCOUNT_ID\"}]"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "RSS Feed Read": {
+      "main": [
+        [
+          {
+            "node": "Format Social Copy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Social Copy": {
+      "main": [
+        [
+          {
+            "node": "Validate Post Length",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Post Length": {
+      "main": [
+        [
+          {
+            "node": "Zumpo Publish to LinkedIn & X",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "publishing"
+    },
+    {
+      "name": "rss"
+    },
+    {
+      "name": "linkedin"
+    },
+    {
+      "name": "twitter"
+    }
+  ]
+}

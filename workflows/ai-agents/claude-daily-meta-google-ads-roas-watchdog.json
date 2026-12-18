@@ -1,0 +1,181 @@
+{
+  "name": "Zumpo: Claude Daily Meta, Google & TikTok Ads ROAS Watchdog",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Run a daily Claude ROAS watchdog across Meta, Google & TikTok Ads\n\nPull normalized spend, CPA, and ROAS across Meta Ads, Google Ads, and TikTok Ads every morning, summarize pacing anomalies with Claude, and deliver an executive Slack alert.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and attach your **Zumpo API** credential to both Zumpo nodes.\n2. Set `ANTHROPIC_API_KEY` in your n8n environment variables for **Claude ROAS Anomaly Analysis**.\n3. Replace `YOUR_ZUMPO_PROFILE_ID` and `YOUR_SLACK_ACCOUNT_ID` with your connected IDs.\n4. Run once manually to verify the Slack digest, then activate the daily 08:00 schedule.\n\nInteractive guide: https://zumpo.io/templates/claude-daily-meta-google-ads-roas-watchdog",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "daily-roas-schedule",
+      "name": "Daily 8 AM Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "zumpo-fetch-campaigns",
+      "name": "Fetch Unified Campaign Metrics",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "resource": "custom",
+        "operation": "request",
+        "customMethod": "GET",
+        "customPath": "/metrics/campaigns?profileId=YOUR_ZUMPO_PROFILE_ID&range=7d"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "claude-roas-analysis",
+      "name": "Claude ROAS Anomaly Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        540,
+        60
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.ANTHROPIC_API_KEY }}"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 700, messages: [{ role: 'user', content: 'Analyze these Meta, Google, and TikTok Ads campaign metrics. Flag any campaign with ROAS below 2.0 or sudden CPA spikes, and output a concise Slack digest with top 3 actions:\\n' + JSON.stringify($json) }] }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-slack-roas-alert",
+      "name": "Post Watchdog Digest to Slack",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        820,
+        60
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "content": "={{ $json.content?.[0]?.text || 'Daily ROAS watchdog completed with no anomalies.' }}",
+        "scheduleMode": "publishNow",
+        "platformsJson": "[{\"platform\":\"slack\",\"accountId\":\"YOUR_SLACK_ACCOUNT_ID\"}]"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Daily 8 AM Schedule": {
+      "main": [
+        [
+          {
+            "node": "Fetch Unified Campaign Metrics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Unified Campaign Metrics": {
+      "main": [
+        [
+          {
+            "node": "Claude ROAS Anomaly Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude ROAS Anomaly Analysis": {
+      "main": [
+        [
+          {
+            "node": "Post Watchdog Digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "ai-agents"
+    },
+    {
+      "name": "claude"
+    },
+    {
+      "name": "roas"
+    },
+    {
+      "name": "slack"
+    }
+  ]
+}

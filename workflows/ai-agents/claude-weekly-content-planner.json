@@ -1,0 +1,180 @@
+{
+  "name": "Zumpo: Claude Weekly Content Planner (Draft Mode)",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Draft and queue a week of cross-platform posts from Claude with human approval\n\nFetch optimal posting windows from Zumpo, draft a weekly cross-platform campaign post with Claude, and stage it in draft mode so nothing goes live without human approval.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and attach your **Zumpo API** credential to both Zumpo nodes.\n2. Set `ANTHROPIC_API_KEY` in n8n environment variables for **Draft Weekly Post with Claude**.\n3. Replace `YOUR_ZUMPO_PROFILE_ID` and your LinkedIn, X, Instagram, and Bluesky account IDs.\n4. Posts are saved in `draft` mode so nothing publishes live without human approval.\n\nInteractive guide: https://zumpo.io/templates/mcp-claude-weekly-content-planner",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "weekly-planner-schedule",
+      "name": "Weekly Monday Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "zumpo-best-time",
+      "name": "Fetch Best Posting Times",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "resource": "analytics",
+        "operation": "getBestTime",
+        "profileId": "YOUR_ZUMPO_PROFILE_ID"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    },
+    {
+      "id": "claude-weekly-draft",
+      "name": "Draft Weekly Post with Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        60
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.ANTHROPIC_API_KEY }}"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 600, messages: [{ role: 'user', content: 'Using these optimal audience engagement windows, draft one crisp cross-platform product announcement post suitable for LinkedIn, X, Instagram, and Bluesky (under 260 characters):\\n' + JSON.stringify($json) }] }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "zumpo-stage-draft",
+      "name": "Stage Draft Post in Zumpo",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        780,
+        60
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "content": "={{ $json.content?.[0]?.text || 'Weekly campaign draft' }}",
+        "scheduleMode": "draft",
+        "platformsJson": "[{\"platform\":\"linkedin\",\"accountId\":\"YOUR_LINKEDIN_ACCOUNT_ID\"},{\"platform\":\"twitter\",\"accountId\":\"YOUR_TWITTER_ACCOUNT_ID\"},{\"platform\":\"instagram\",\"accountId\":\"YOUR_INSTAGRAM_ACCOUNT_ID\"},{\"platform\":\"bluesky\",\"accountId\":\"YOUR_BLUESKY_ACCOUNT_ID\"}]"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Weekly Monday Schedule": {
+      "main": [
+        [
+          {
+            "node": "Fetch Best Posting Times",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Best Posting Times": {
+      "main": [
+        [
+          {
+            "node": "Draft Weekly Post with Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Weekly Post with Claude": {
+      "main": [
+        [
+          {
+            "node": "Stage Draft Post in Zumpo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "ai-agents"
+    },
+    {
+      "name": "claude"
+    },
+    {
+      "name": "planner"
+    },
+    {
+      "name": "drafts"
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "name": "Zumpo: Google Sheets Bulk Social Scheduler",
+  "nodes": [
+    {
+      "id": "sticky-setup-guide",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -300
+      ],
+      "parameters": {
+        "content": "## Schedule a month of multi-platform posts from Google Sheets\n\nBatch-read approved content calendar rows from Google Sheets, validate scheduled timestamps, and submit them in bulk to zumpo queues or exact publish slots.\n\n### Quick Setup\n1. Install `n8n-nodes-zumpo` and add your **Zumpo API** and **Google Sheets** credentials.\n2. Prepare a `Calendar` sheet with columns: `Content`, `ScheduledFor`, `Platform`, `AccountId`, and `Status`.\n3. Replace `YOUR_GOOGLE_SHEET_ID` in **Google Sheets Approved Rows**.\n4. Run once manually to confirm bulk scheduling via `POST /v1/posts/bulk`, then enable the weekly trigger.\n\nInteractive guide: https://zumpo.io/templates/n8n-google-sheets-bulk-social-scheduler",
+        "height": 260,
+        "width": 860,
+        "color": 4
+      }
+    },
+    {
+      "id": "schedule-trigger",
+      "name": "Weekly Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sheets-read",
+      "name": "Google Sheets Approved Rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        260,
+        60
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": "YOUR_GOOGLE_SHEET_ID",
+        "sheetName": "Calendar",
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "Approved"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "zumpo-bulk-create",
+      "name": "Zumpo Bulk Schedule Posts",
+      "type": "n8n-nodes-zumpo.zumpo",
+      "typeVersion": 1,
+      "position": [
+        540,
+        60
+      ],
+      "parameters": {
+        "resource": "custom",
+        "operation": "request",
+        "customMethod": "POST",
+        "customPath": "/posts/bulk",
+        "customBodyJson": "={{ JSON.stringify({ posts: $items().map((i) => ({ content: i.json.Content, scheduledFor: i.json.ScheduledFor, platforms: [{ platform: i.json.Platform, accountId: i.json.AccountId }] })) }) }}"
+      },
+      "credentials": {
+        "zumpoApi": {
+          "id": "YOUR_ZUMPO_API_CREDENTIAL_ID",
+          "name": "Zumpo API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Weekly Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets Approved Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Approved Rows": {
+      "main": [
+        [
+          {
+            "node": "Zumpo Bulk Schedule Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "zumpo"
+    },
+    {
+      "name": "publishing"
+    },
+    {
+      "name": "google-sheets"
+    },
+    {
+      "name": "scheduler"
+    }
+  ]
+}
