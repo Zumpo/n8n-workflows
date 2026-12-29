@@ -105,6 +105,8 @@ Autonomous AI watchdogs, fraud monitors, inbox triage agents, and scheduled cont
 | [Summarize unread social DMs, comments, and reviews with draft replies](./workflows/ai-agents/unified-inbox-triage-agent.json) | Schedule (Daily 09:00) | Instagram, WhatsApp, Google Business, LinkedIn | [Raw JSON](https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/ai-agents/unified-inbox-triage-agent.json) | [Guide](https://zumpo.io/templates/mcp-unified-inbox-triage-agent) |
 | [Audit cross-platform ad performance and CAPI event match quality with Claude](./workflows/ai-agents/ad-spend-and-roas-audit-agent.json) | Schedule (Weekly Monday) | Google Ads, TikTok Ads, Facebook, Pinterest Ads | [Raw JSON](https://raw.githubusercontent.com/Zumpo/n8n-workflows/main/workflows/ai-agents/ad-spend-and-roas-audit-agent.json) | [Guide](https://zumpo.io/templates/mcp-ad-spend-and-roas-audit-agent) |
 
+Check account access before adapting an agent workflow. The [ChatGPT and Snapchat guide](https://zumpo.io/for/chatgpt/snapchat) explains why profile connections are blocked while Zumpo waits for Public Profile API access. For [Grok and X](https://zumpo.io/for/grok/twitter) or [Grok and YouTube](https://zumpo.io/for/grok/youtube), sign-in with Zumpo is still unverified. Review the REST fallback before planning a live test.
+
 ## Pricing
 
 Your **first 2 connected accounts are free permanently** on [Zumpo](https://zumpo.io/pricing). Live X (Twitter) publishing is billed separately. Every workflow in this repository works on the free tier so you can import, connect up to 2 accounts, and run real automations right away.
